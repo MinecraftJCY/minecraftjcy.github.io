@@ -243,7 +243,7 @@
             }
           }
           player.mode = "falling";
-          player.vx = 0;
+          player.vx *= 0.8;
         }
         function update(dt) {
           if (player.mode === "charging") {
@@ -252,6 +252,9 @@
             chargeProgress = Math.max(0, chargeProgress - dt * 6);
           }
           if (player.mode === "airborne" || player.mode === "falling") {
+            if (player.mode === "falling") {
+              player.vx *= Math.exp(-1.2 * dt);
+            }
             player.vy += GRAVITY * dt;
             player.x += player.vx * dt;
             player.y += player.vy * dt;
@@ -259,6 +262,19 @@
               land();
             }
             if (player.mode === "falling") {
+              const halfW = 12;
+              for (let i = 0; i < platforms.length; i++) {
+                const p = platforms[i];
+                if (player.y > 0 && player.x + halfW > p.x && player.x - halfW < p.x + p.w) {
+                  if (player.vx > 0) {
+                    player.x = p.x - halfW;
+                  } else if (player.vx < 0) {
+                    player.x = p.x + p.w + halfW;
+                  }
+                  player.vx = 0;
+                  break;
+                }
+              }
               const limit = (H - groundY) / zoom + 40;
               if (player.y > limit) endGame();
             }
