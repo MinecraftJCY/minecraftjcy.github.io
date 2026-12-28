@@ -126,6 +126,9 @@
         color: var(--ink);
         transition: color 0.45s ease;
       }
+      .qr svg path {
+        fill: currentColor;
+      }
       .panel {
         display: grid;
         gap: 1.5rem;
@@ -271,42 +274,22 @@
     </main>
     <script src="https://cdn.jsdelivr.net/npm/qrcode/build/qrcode.min.js"></script>
     <script>
-      (function () {
-        "use strict";
-        var LEVELS = ["L", "M", "Q", "H"];
-        var DEBOUNCE = 160;
-        var HINT_OVERFLOW = "内容过长，无法生成";
-        var TITLE = "二维码生成器";
-        var input = document.getElementById("input");
-        var stage = document.getElementById("stage");
-        var stageTitle = document.getElementById("stageTitle");
-        var qrEl = document.getElementById("qr");
-        var levelsEl = document.getElementById("levels");
-        var buttons = Array.prototype.slice.call(levelsEl.querySelectorAll("button"));
-        var level = "M";
-        var timer = 0;
-        var token = 0;
-        function toSvg(qr) {
-          var size = qr.modules.size;
-          var data = qr.modules.data;
-          var d = "";
-          for (var y = 0; y < size; y++) {
-            var x = 0;
-            var row = y * size;
-            while (x < size) {
-              if (!data[row + x]) {
-                x++;
-                continue;
-              }
-              var start = x;
-              while (x < size && data[row + x]) x++;
-              var run = x - start;
-              d += "M" + start + " " + y + "h" + run + "v1h-" + run + "z";
-            }
-          }
-          return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + size + " " + size + '" shape-rendering="crispEdges"><path fill="currentColor" d="' + d + '"/></svg>';
-        }
-        function setStage(mode, message) {
+      (() => {
+        const LEVELS = ["L", "M", "Q", "H"];
+        const DEBOUNCE = 160;
+        const TITLE = "二维码生成器";
+        const HINT_OVERFLOW = "内容过长，无法生成";
+        const HINT_FAILED = "生成失败";
+        const input = document.getElementById("input");
+        const stage = document.getElementById("stage");
+        const stageTitle = document.getElementById("stageTitle");
+        const qrEl = document.getElementById("qr");
+        const levelsEl = document.getElementById("levels");
+        const buttons = [...levelsEl.querySelectorAll("button")];
+        let level = "M";
+        let timer = 0;
+        let token = 0;
+        const setStage = (mode, message) => {
           if (mode === "has") {
             stage.classList.add("has");
             stage.classList.remove("error");
@@ -314,77 +297,74 @@
           } else if (mode === "error") {
             stage.classList.remove("has");
             stage.classList.add("error");
-            stageTitle.textContent = message || HINT_OVERFLOW;
+            stageTitle.textContent = message || HINT_FAILED;
           } else {
             stage.classList.remove("has", "error");
             stageTitle.textContent = TITLE;
           }
-        }
-        function blank() {
+        };
+        const isOverflow = (error) => /too (big|long)|amount of data/i.test(error?.message || "");
+        const clear = () => {
           token++;
           qrEl.innerHTML = "";
           setStage("empty");
-        }
-        function draw(text) {
-          var id = ++token;
-          var svg;
+        };
+        const render = async (text) => {
+          const id = ++token;
           try {
-            svg = toSvg(QRCode.create(text, { errorCorrectionLevel: level }));
+            const svg = await QRCode.toString(text, {
+              type: "svg",
+              errorCorrectionLevel: level,
+              margin: 0,
+              color: { dark: "#000000", light: "#00000000" },
+            });
+            if (id !== token) return;
+            const fresh = !stage.classList.contains("has");
+            qrEl.innerHTML = svg;
+            setStage("has");
+            if (fresh) void qrEl.offsetWidth;
           } catch (error) {
-            setStage("error", HINT_OVERFLOW);
+            if (id !== token) return;
+            console.error(error);
             qrEl.innerHTML = "";
-            return;
+            setStage("error", isOverflow(error) ? HINT_OVERFLOW : HINT_FAILED);
           }
-          if (id !== token) return;
-          var fresh = !stage.classList.contains("has");
-          qrEl.innerHTML = svg;
-          setStage("has");
-          if (fresh) void qrEl.offsetWidth;
-        }
-        function render(text) {
-          if (text.trim() === "") {
-            blank();
-          } else {
-            draw(text);
-          }
-        }
-        function grow() {
+        };
+        const grow = () => {
           input.style.height = "auto";
           input.style.height = input.scrollHeight + "px";
-        }
-        function setLevel(next) {
+        };
+        const setLevel = (next) => {
           if (next === level) return;
           level = next;
-          buttons.forEach(function (button) {
-            var on = button.dataset.level === level;
+          buttons.forEach((button) => {
+            const on = button.dataset.level === level;
             button.setAttribute("aria-checked", String(on));
             button.tabIndex = on ? 0 : -1;
           });
-          if (input.value.trim() !== "") draw(input.value);
-        }
-        input.addEventListener("input", function () {
+          if (input.value.trim() !== "") render(input.value);
+        };
+        input.addEventListener("input", () => {
           grow();
           clearTimeout(timer);
-          var text = input.value;
+          const text = input.value;
           if (text.trim() === "") {
-            render(text);
+            clear();
             return;
           }
-          timer = setTimeout(function () {
-            render(text);
-          }, DEBOUNCE);
+          timer = setTimeout(() => render(text), DEBOUNCE);
         });
-        levelsEl.addEventListener("click", function (event) {
-          var button = event.target.closest("button");
+        levelsEl.addEventListener("click", (event) => {
+          const button = event.target.closest("button");
           if (button) setLevel(button.dataset.level);
         });
-        levelsEl.addEventListener("keydown", function (event) {
-          var step = event.key === "ArrowRight" || event.key === "ArrowDown" ? 1 : event.key === "ArrowLeft" || event.key === "ArrowUp" ? -1 : 0;
+        levelsEl.addEventListener("keydown", (event) => {
+          const step = event.key === "ArrowRight" || event.key === "ArrowDown" ? 1 : event.key === "ArrowLeft" || event.key === "ArrowUp" ? -1 : 0;
           if (!step) return;
           event.preventDefault();
-          var next = LEVELS[(LEVELS.indexOf(level) + step + LEVELS.length) % LEVELS.length];
+          const next = LEVELS[(LEVELS.indexOf(level) + step + LEVELS.length) % LEVELS.length];
           setLevel(next);
-          var target = levelsEl.querySelector('[data-level="' + next + '"]');
+          const target = levelsEl.querySelector(`[data-level="${next}"]`);
           if (target) target.focus();
         });
       })();
