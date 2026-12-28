@@ -1,0 +1,622 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>魔方</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+        --bg: #e9ebf0;
+        --bg-hi: #ffffff;
+        --fg: #14161a;
+        --fg-dim: #6b7180;
+        --line: rgba(20, 22, 26, 0.12);
+        --line-strong: rgba(20, 22, 26, 0.28);
+        --glass: rgba(255, 255, 255, 0.58);
+        --glass-hover: rgba(255, 255, 255, 0.85);
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #07080b;
+          --bg-hi: #1b1f27;
+          --fg: #eceef3;
+          --fg-dim: #868d9d;
+          --line: rgba(255, 255, 255, 0.12);
+          --line-strong: rgba(255, 255, 255, 0.3);
+          --glass: rgba(255, 255, 255, 0.06);
+          --glass-hover: rgba(255, 255, 255, 0.13);
+        }
+      }
+      html,
+      body {
+        height: 100%;
+      }
+      body {
+        margin: 0;
+        overflow: hidden;
+        overscroll-behavior: none;
+        background: radial-gradient(150% 130% at 50% 6%, var(--bg-hi), var(--bg) 66%);
+        color: var(--fg);
+        -webkit-font-smoothing: antialiased;
+        -webkit-tap-highlight-color: transparent;
+        user-select: none;
+      }
+      #scene {
+        position: fixed;
+        inset: 0;
+        display: block;
+        width: 100%;
+        height: 100%;
+        touch-action: none;
+        opacity: 0;
+        transition: opacity 1s cubic-bezier(0.22, 1, 0.36, 1);
+      }
+      #scene.ready {
+        opacity: 1;
+      }
+      .ui {
+        position: fixed;
+        inset: 0;
+        z-index: 2;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: space-between;
+        padding: clamp(20px, 4.5vw, 48px);
+        pointer-events: none;
+      }
+      .order-switch {
+        display: flex;
+        gap: 8px;
+        pointer-events: auto;
+        flex-wrap: wrap;
+        justify-content: center;
+      }
+      .order-switch button {
+        padding: 8px 18px;
+        font-size: 12px;
+        letter-spacing: 0.08em;
+        min-width: 52px;
+      }
+      .order-switch button.active {
+        background: var(--fg);
+        color: var(--bg);
+        border-color: var(--fg);
+      }
+      .controls {
+        display: flex;
+        gap: 10px;
+        justify-content: center;
+      }
+      button {
+        appearance: none;
+        border: 1px solid var(--line);
+        background: var(--glass);
+        color: var(--fg);
+        font: inherit;
+        font-size: 13px;
+        letter-spacing: 0.12em;
+        padding: 12px 30px;
+        border-radius: 999px;
+        cursor: pointer;
+        pointer-events: auto;
+        backdrop-filter: blur(20px) saturate(1.6);
+        -webkit-backdrop-filter: blur(20px) saturate(1.6);
+        transition:
+          background 0.3s ease,
+          border-color 0.3s ease,
+          transform 0.16s ease,
+          opacity 0.3s ease;
+      }
+      button:hover:not(:disabled) {
+        background: var(--glass-hover);
+        border-color: var(--line-strong);
+        transform: translateY(-1px);
+      }
+      button:active:not(:disabled) {
+        transform: translateY(0) scale(0.96);
+      }
+      button:focus-visible {
+        outline: 2px solid var(--line-strong);
+        outline-offset: 3px;
+      }
+      button:disabled {
+        opacity: 0.32;
+        cursor: default;
+        transform: none;
+      }
+      @media (max-width: 480px) {
+        button {
+          padding: 13px 26px;
+          font-size: 13.5px;
+        }
+        .order-switch button {
+          padding: 9px 14px;
+          font-size: 12.5px;
+          min-width: 44px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <canvas id="scene"></canvas>
+    <div class="ui">
+      <div class="order-switch">
+        <button type="button" data-order="1">1阶</button>
+        <button type="button" data-order="2" class="active">2阶</button>
+        <button type="button" data-order="3">3阶</button>
+        <button type="button" data-order="4">4阶</button>
+        <button type="button" data-order="5">5阶</button>
+      </div>
+      <footer class="controls">
+        <button type="button" data-action="scramble">打乱</button>
+        <button type="button" data-action="reset">还原</button>
+      </footer>
+    </div>
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+          "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+        }
+      }
+    </script>
+    <script type="module">
+      import * as THREE from "three";
+      import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
+      import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
+      const canvas = document.getElementById("scene");
+      const BLOCK_SIZE = 0.97;
+      const STICKER_SIZE = 0.78;
+      const STICKER_RADIUS = 0.1;
+      const STICKER_OFFSET = BLOCK_SIZE / 2 + 0.003;
+      const CAM_DIR = new THREE.Vector3(0.95, 0.82, 1.08).normalize();
+      const FACE_DEFS = [
+        { key: "px", axis: 0, sign: 1, color: 0xc41e3a },
+        { key: "nx", axis: 0, sign: -1, color: 0xff5800 },
+        { key: "py", axis: 1, sign: 1, color: 0xf2f2ee },
+        { key: "ny", axis: 1, sign: -1, color: 0xffd500 },
+        { key: "pz", axis: 2, sign: 1, color: 0x009e60 },
+        { key: "nz", axis: 2, sign: -1, color: 0x0051ba },
+      ];
+      const AXES = [new THREE.Vector3(1, 0, 0), new THREE.Vector3(0, 1, 0), new THREE.Vector3(0, 0, 1)];
+      const KEY_MOVES = {
+        u: { axis: 1, layer: 0.5, dir: -1 },
+        d: { axis: 1, layer: -0.5, dir: 1 },
+        r: { axis: 0, layer: 0.5, dir: -1 },
+        l: { axis: 0, layer: -0.5, dir: 1 },
+        f: { axis: 2, layer: 0.5, dir: -1 },
+        b: { axis: 2, layer: -0.5, dir: 1 },
+      };
+      const renderer = new THREE.WebGLRenderer({
+        canvas,
+        antialias: true,
+        alpha: true,
+        powerPreference: "high-performance",
+      });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      renderer.outputColorSpace = THREE.SRGBColorSpace;
+      const scene = new THREE.Scene();
+      const camera = new THREE.PerspectiveCamera(32, 1, 0.1, 100);
+      const pmrem = new THREE.PMREMGenerator(renderer);
+      scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+      pmrem.dispose();
+      const keyLight = new THREE.DirectionalLight(0xffffff, 2.1);
+      const fillLight = new THREE.DirectionalLight(0xffffff, 0.9);
+      const rimLight = new THREE.DirectionalLight(0xffffff, 0.7);
+      scene.add(keyLight, fillLight, rimLight);
+      const lightEntries = [
+        { light: keyLight, dir: new THREE.Vector3(5, 8, 6).normalize(), dist: 10 },
+        { light: fillLight, dir: new THREE.Vector3(-6, 4, -5).normalize(), dist: 10 },
+        { light: rimLight, dir: new THREE.Vector3(0, -6, -2).normalize(), dist: 10 },
+      ];
+      const lightWorldDir = new THREE.Vector3();
+      function updateLights() {
+        camera.updateMatrixWorld();
+        for (const entry of lightEntries) {
+          lightWorldDir.copy(entry.dir).applyQuaternion(camera.quaternion);
+          entry.light.position.copy(lightWorldDir).multiplyScalar(entry.dist);
+        }
+      }
+      const camState = {
+        radius: 1,
+        azimuth: Math.atan2(CAM_DIR.x, CAM_DIR.z),
+        polar: Math.acos(CAM_DIR.y),
+      };
+      function updateCamera() {
+        const sinP = Math.sin(camState.polar);
+        camera.position.set(camState.radius * sinP * Math.sin(camState.azimuth), camState.radius * Math.cos(camState.polar), camState.radius * sinP * Math.cos(camState.azimuth));
+        camera.lookAt(0, 0, 0);
+        updateLights();
+      }
+      function fitCameraToOrder(order) {
+        const fitRadius = order * 0.9;
+        const vFov = THREE.MathUtils.degToRad(camera.fov);
+        const hFov = 2 * Math.atan(Math.tan(vFov / 2) * camera.aspect);
+        let dist = fitRadius / Math.sin(vFov / 2);
+        if (hFov < Math.PI) {
+          dist = Math.max(dist, fitRadius / Math.sin(hFov / 2));
+        }
+        camState.radius = dist;
+        updateCamera();
+      }
+      const cubeGroup = new THREE.Group();
+      scene.add(cubeGroup);
+      function roundedRectShape(w, h, r) {
+        const shape = new THREE.Shape();
+        const x = -w / 2;
+        const y = -h / 2;
+        shape.moveTo(x + r, y);
+        shape.lineTo(x + w - r, y);
+        shape.quadraticCurveTo(x + w, y, x + w, y + r);
+        shape.lineTo(x + w, y + h - r);
+        shape.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+        shape.lineTo(x + r, y + h);
+        shape.quadraticCurveTo(x, y + h, x, y + h - r);
+        shape.lineTo(x, y + r);
+        shape.quadraticCurveTo(x, y, x + r, y);
+        return shape;
+      }
+      const bodyGeo = new RoundedBoxGeometry(BLOCK_SIZE, BLOCK_SIZE, BLOCK_SIZE, 4, 0.075);
+      const stickerGeo = new THREE.ShapeGeometry(roundedRectShape(STICKER_SIZE, STICKER_SIZE, STICKER_RADIUS), 6);
+      const bodyMat = new THREE.MeshPhysicalMaterial({
+        color: 0x16171b,
+        roughness: 0.44,
+        metalness: 0,
+        clearcoat: 0.5,
+        clearcoatRoughness: 0.4,
+        envMapIntensity: 0.75,
+      });
+      const stickerMats = {};
+      for (const face of FACE_DEFS) {
+        stickerMats[face.key] = new THREE.MeshPhysicalMaterial({
+          color: face.color,
+          roughness: 0.3,
+          metalness: 0,
+          clearcoat: 0.9,
+          clearcoatRoughness: 0.1,
+          envMapIntensity: 1,
+        });
+      }
+      const state = {
+        order: 2,
+        blocks: [],
+        moveQueue: [],
+        activeMove: null,
+      };
+      const orderButtons = Array.from(document.querySelectorAll(".order-switch button"));
+      const actionButtons = Array.from(document.querySelectorAll("button[data-action]"));
+      function orderCoords(n) {
+        const coords = [];
+        for (let i = 0; i < n; i++) coords.push(i - (n - 1) / 2);
+        return coords;
+      }
+      function buildCube(n) {
+        state.moveQueue.length = 0;
+        state.activeMove = null;
+        cubeGroup.clear();
+        const blocks = [];
+        const coords = orderCoords(n);
+        const maxC = (n - 1) / 2;
+        for (const x of coords) {
+          for (const y of coords) {
+            for (const z of coords) {
+              const block = new THREE.Group();
+              block.position.set(x, y, z);
+              block.userData.isBlock = true;
+              cubeGroup.add(block);
+              blocks.push(block);
+              block.add(new THREE.Mesh(bodyGeo, bodyMat));
+              const pos = [x, y, z];
+              for (const face of FACE_DEFS) {
+                const val = pos[face.axis];
+                const atSurface = Math.abs(val - face.sign * maxC) < 0.01;
+                if (!atSurface) continue;
+                const sticker = new THREE.Mesh(stickerGeo, stickerMats[face.key]);
+                sticker.position.setComponent(face.axis, face.sign * STICKER_OFFSET);
+                if (face.axis === 0) {
+                  sticker.rotation.y = (face.sign * Math.PI) / 2;
+                } else if (face.axis === 1) {
+                  sticker.rotation.x = (-face.sign * Math.PI) / 2;
+                } else if (face.sign < 0) {
+                  sticker.rotation.y = Math.PI;
+                }
+                block.add(sticker);
+              }
+            }
+          }
+        }
+        return blocks;
+      }
+      function isBusy() {
+        return state.activeMove !== null || state.moveQueue.length > 0;
+      }
+      function enqueueMove(move) {
+        state.moveQueue.push(move);
+      }
+      function easeInOutQuad(k) {
+        return k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+      }
+      function snapQuaternion(q) {
+        const m = new THREE.Matrix4().makeRotationFromQuaternion(q);
+        const e = m.elements;
+        for (let i = 0; i < 16; i++) e[i] = Math.round(e[i]);
+        return new THREE.Quaternion().setFromRotationMatrix(m);
+      }
+      function beginMove(move) {
+        const pivot = new THREE.Group();
+        cubeGroup.add(pivot);
+        const selected = state.blocks.filter((b) => Math.abs(b.position.getComponent(move.axis) - move.layer) < 0.01);
+        for (const b of selected) pivot.attach(b);
+        return {
+          pivot,
+          selected,
+          axisVec: AXES[move.axis],
+          angle: move.angle,
+          duration: move.duration,
+          elapsed: 0,
+        };
+      }
+      function finishMove(move) {
+        move.pivot.updateMatrixWorld(true);
+        for (const b of move.selected) {
+          cubeGroup.attach(b);
+          b.position.set(Math.round(b.position.x * 2) / 2, Math.round(b.position.y * 2) / 2, Math.round(b.position.z * 2) / 2);
+          b.quaternion.copy(snapQuaternion(b.quaternion));
+        }
+        cubeGroup.remove(move.pivot);
+      }
+      function updateMoves(dt) {
+        if (!state.activeMove && state.moveQueue.length > 0) {
+          state.activeMove = beginMove(state.moveQueue.shift());
+        }
+        if (!state.activeMove) return;
+        const move = state.activeMove;
+        move.elapsed += dt;
+        const k = Math.min(1, move.elapsed / move.duration);
+        const e = easeInOutQuad(k);
+        move.pivot.quaternion.setFromAxisAngle(move.axisVec, move.angle * e);
+        if (k >= 1) {
+          finishMove(move);
+          state.activeMove = null;
+        }
+      }
+      function scramble() {
+        if (state.order <= 1 || isBusy()) return;
+        const layers = orderCoords(state.order);
+        const count = 10 + state.order * 3;
+        let lastAxis = -1;
+        for (let i = 0; i < count; i++) {
+          let axis;
+          do {
+            axis = Math.floor(Math.random() * 3);
+          } while (axis === lastAxis);
+          lastAxis = axis;
+          const layer = layers[Math.floor(Math.random() * layers.length)];
+          const dir = Math.random() < 0.5 ? 1 : -1;
+          enqueueMove({ axis, layer, angle: (dir * Math.PI) / 2, duration: 0.11 });
+        }
+      }
+      function resetCube() {
+        if (state.order <= 1) return;
+        state.blocks = buildCube(state.order);
+      }
+      function syncOrderButtons(order) {
+        orderButtons.forEach((b) => {
+          b.classList.toggle("active", Number(b.dataset.order) === order);
+        });
+      }
+      function syncActionButtons(order) {
+        const disabled = order === 1;
+        actionButtons.forEach((b) => {
+          b.disabled = disabled;
+        });
+      }
+      function setOrder(n) {
+        if (n === state.order) return;
+        state.order = n;
+        state.blocks = buildCube(n);
+        syncOrderButtons(n);
+        syncActionButtons(n);
+        fitCameraToOrder(n);
+      }
+      function screenDirection(origin, dir) {
+        const a = origin.clone().project(camera);
+        const b = origin.clone().add(dir).project(camera);
+        const w = window.innerWidth / 2;
+        const h = window.innerHeight / 2;
+        return new THREE.Vector2((b.x - a.x) * w, -(b.y - a.y) * h).normalize();
+      }
+      function setupPointerInteraction() {
+        const raycaster = new THREE.Raycaster();
+        const ndc = new THREE.Vector2();
+        let drag = null;
+        let dragPointerId = null;
+        let viewDrag = null;
+        let viewPointerId = null;
+        canvas.addEventListener("pointerdown", (e) => {
+          if (e.pointerType === "mouse" && e.button !== 0) return;
+          const rect = canvas.getBoundingClientRect();
+          ndc.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+          ndc.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+          raycaster.setFromCamera(ndc, camera);
+          const hits = raycaster.intersectObjects(cubeGroup.children, true);
+          if (hits.length > 0 && state.order > 1 && !isBusy()) {
+            const hit = hits[0];
+            let obj = hit.object;
+            while (obj.parent && obj.parent !== cubeGroup) obj = obj.parent;
+            if (obj.userData.isBlock) {
+              const block = obj;
+              const center = new THREE.Vector3().setFromMatrixPosition(block.matrixWorld);
+              const delta = hit.point.clone().sub(center);
+              const normal = new THREE.Vector3();
+              const ax = Math.abs(delta.x);
+              const ay = Math.abs(delta.y);
+              const az = Math.abs(delta.z);
+              if (ax >= ay && ax >= az) normal.set(Math.sign(delta.x), 0, 0);
+              else if (ay >= az) normal.set(0, Math.sign(delta.y), 0);
+              else normal.set(0, 0, Math.sign(delta.z));
+              const tangents = [];
+              if (normal.x !== 0) {
+                tangents.push(new THREE.Vector3(0, 1, 0), new THREE.Vector3(0, 0, 1));
+              } else if (normal.y !== 0) {
+                tangents.push(new THREE.Vector3(1, 0, 0), new THREE.Vector3(0, 0, 1));
+              } else {
+                tangents.push(new THREE.Vector3(1, 0, 0), new THREE.Vector3(0, 1, 0));
+              }
+              drag = {
+                block,
+                normal,
+                tangents,
+                point: hit.point.clone(),
+                startX: e.clientX,
+                startY: e.clientY,
+              };
+              dragPointerId = e.pointerId;
+              try {
+                canvas.setPointerCapture(e.pointerId);
+              } catch (_) {}
+              return;
+            }
+          }
+          viewDrag = {
+            startX: e.clientX,
+            startY: e.clientY,
+            startAzimuth: camState.azimuth,
+            startPolar: camState.polar,
+          };
+          viewPointerId = e.pointerId;
+          try {
+            canvas.setPointerCapture(e.pointerId);
+          } catch (_) {}
+        });
+        canvas.addEventListener("pointermove", (e) => {
+          if (viewDrag && e.pointerId === viewPointerId) {
+            const dx = e.clientX - viewDrag.startX;
+            const dy = e.clientY - viewDrag.startY;
+            const sensitivity = 0.006;
+            camState.azimuth = viewDrag.startAzimuth - dx * sensitivity;
+            camState.polar = THREE.MathUtils.clamp(viewDrag.startPolar - dy * sensitivity, 0.25, Math.PI - 0.25);
+            updateCamera();
+            return;
+          }
+          if (!drag || e.pointerId !== dragPointerId) return;
+          const dx = e.clientX - drag.startX;
+          const dy = e.clientY - drag.startY;
+          if (Math.hypot(dx, dy) < 8) return;
+          const dragDir = new THREE.Vector2(dx, dy).normalize();
+          let chosen = null;
+          let bestDot = 0;
+          for (const t of drag.tangents) {
+            const sd = screenDirection(drag.point, t);
+            const d = sd.dot(dragDir);
+            if (Math.abs(d) > Math.abs(bestDot)) {
+              bestDot = d;
+              chosen = t;
+            }
+          }
+          if (!chosen) {
+            drag = null;
+            return;
+          }
+          const tangent = chosen.clone().multiplyScalar(Math.sign(bestDot));
+          const axisVec = new THREE.Vector3().crossVectors(drag.normal, tangent).normalize();
+          const comp = Math.abs(axisVec.x) > 0.5 ? 0 : Math.abs(axisVec.y) > 0.5 ? 1 : 2;
+          const layer = drag.block.position.getComponent(comp);
+          const dir = Math.sign(axisVec.getComponent(comp));
+          enqueueMove({
+            axis: comp,
+            layer,
+            angle: (dir * Math.PI) / 2,
+            duration: 0.22,
+          });
+          drag = null;
+        });
+        function endPointer(e) {
+          if (e && e.pointerId === viewPointerId) {
+            viewDrag = null;
+            try {
+              canvas.releasePointerCapture(viewPointerId);
+            } catch (_) {}
+            viewPointerId = null;
+          }
+          if (e && e.pointerId === dragPointerId) {
+            drag = null;
+            try {
+              canvas.releasePointerCapture(dragPointerId);
+            } catch (_) {}
+            dragPointerId = null;
+          }
+        }
+        canvas.addEventListener("pointerup", endPointer);
+        canvas.addEventListener("pointercancel", endPointer);
+      }
+      function setupKeyboard() {
+        window.addEventListener("keydown", (e) => {
+          if (e.metaKey || e.ctrlKey || e.altKey) return;
+          if (state.order <= 1) return;
+          const key = e.key.toLowerCase();
+          const move = KEY_MOVES[key];
+          if (move) {
+            const layers = orderCoords(state.order);
+            const layer = layers.includes(move.layer) ? move.layer : layers[Math.floor(layers.length / 2)];
+            enqueueMove({
+              axis: move.axis,
+              layer,
+              angle: ((e.shiftKey ? -move.dir : move.dir) * Math.PI) / 2,
+              duration: 0.22,
+            });
+            e.preventDefault();
+            return;
+          }
+          if (e.code === "Space") {
+            scramble();
+            e.preventDefault();
+          }
+        });
+      }
+      function setupUI() {
+        orderButtons.forEach((btn) => {
+          btn.addEventListener("click", () => setOrder(Number(btn.dataset.order)));
+        });
+        actionButtons.forEach((btn) => {
+          btn.addEventListener("click", () => {
+            if (btn.dataset.action === "scramble") scramble();
+            else resetCube();
+          });
+        });
+      }
+      function resize() {
+        const w = window.innerWidth;
+        const h = window.innerHeight;
+        renderer.setSize(w, h, false);
+        camera.aspect = w / h;
+        fitCameraToOrder(state.order);
+        camera.updateProjectionMatrix();
+      }
+      state.blocks = buildCube(state.order);
+      syncOrderButtons(state.order);
+      syncActionButtons(state.order);
+      setupPointerInteraction();
+      setupKeyboard();
+      setupUI();
+      resize();
+      window.addEventListener("resize", resize);
+      let lastTime = performance.now();
+      let firstFrame = true;
+      function animate(now) {
+        requestAnimationFrame(animate);
+        const dt = Math.min((now - lastTime) / 1000, 0.05);
+        lastTime = now;
+        updateMoves(dt);
+        renderer.render(scene, camera);
+        if (firstFrame) {
+          firstFrame = false;
+          canvas.classList.add("ready");
+        }
+      }
+      requestAnimationFrame(animate);
+    </script>
+  </body>
+</html>
