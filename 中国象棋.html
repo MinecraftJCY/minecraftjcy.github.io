@@ -1,0 +1,761 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>中国象棋</title>
+    <style>
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+      }
+      :root {
+        color-scheme: light dark;
+        --s: 56px;
+        --ps: 47px;
+        --bw: 532px;
+        --bh: 588px;
+        --pad-t: 6px;
+        --pad-r: 6px;
+        --pad-b: 6px;
+        --pad-l: 6px;
+        --bg: #f3ede1;
+        --bg-2: #e3d8c3;
+        --board-a: #e9dab8;
+        --board-b: #d8c49c;
+        --line: #8a6f4a;
+        --piece-top-a: #fdf8ec;
+        --piece-top-b: #ece0c6;
+        --piece-rim: #d2bf99;
+        --piece-side: #b9a17a;
+        --red: #b23a2f;
+        --piece-black: #33302c;
+        --muted: rgba(70, 58, 40, 0.62);
+        --text: #3a3126;
+        --accent: #b23a2f;
+        --restart: rgba(70, 58, 40, 0.5);
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #191612;
+          --bg-2: #0c0a08;
+          --board-a: #3b3026;
+          --board-b: #281f18;
+          --line: #8d7457;
+          --piece-top-a: #e6dcc6;
+          --piece-top-b: #bdb198;
+          --piece-rim: #9d9078;
+          --piece-side: #6b5f4c;
+          --red: #c33c2d;
+          --piece-black: #2b2723;
+          --muted: rgba(206, 192, 170, 0.55);
+          --text: #ddd2bd;
+          --accent: #d1563f;
+          --restart: rgba(206, 192, 170, 0.45);
+        }
+      }
+      html,
+      body {
+        height: 100%;
+        margin: 0;
+      }
+      body {
+        background: var(--bg);
+        color: var(--text);
+        overflow: hidden;
+        -webkit-tap-highlight-color: transparent;
+        -webkit-user-select: none;
+        user-select: none;
+      }
+      .stage {
+        position: fixed;
+        inset: 0;
+        display: grid;
+        place-items: center;
+        overflow: hidden;
+        padding: var(--pad-t) var(--pad-r) var(--pad-b) var(--pad-l);
+        background: radial-gradient(ellipse 70% 60% at 50% 45%, var(--bg) 0%, var(--bg-2) 100%);
+      }
+      .board {
+        position: relative;
+        width: var(--bw);
+        height: var(--bh);
+        cursor: default;
+      }
+      .surface {
+        position: absolute;
+        inset: 0;
+        border-radius: calc(var(--s) * 0.14);
+        pointer-events: none;
+        background: repeating-linear-gradient(91deg, rgba(60, 40, 20, 0.022) 0 1px, transparent 1px 7px), repeating-linear-gradient(89deg, rgba(60, 40, 20, 0.015) 0 2px, transparent 2px 15px), linear-gradient(152deg, var(--board-a), var(--board-b));
+      }
+      .grid {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        pointer-events: none;
+      }
+      .river {
+        fill: var(--line);
+        opacity: 0.42;
+        font-size: 46px;
+        letter-spacing: 10px;
+        text-anchor: middle;
+        dominant-baseline: central;
+      }
+      .hot {
+        position: absolute;
+        left: 0;
+        top: 0;
+        cursor: pointer;
+      }
+      .marks {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+      }
+      .mark {
+        position: absolute;
+        left: 0;
+        top: 0;
+        border-radius: 50%;
+        background: var(--accent);
+        opacity: 0.5;
+      }
+      .mark.cap {
+        background: none;
+        border: calc(var(--s) * 0.028) solid var(--accent);
+        opacity: 0.72;
+      }
+      .pieces {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+      }
+      .piece {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: var(--ps);
+        height: var(--ps);
+        border-radius: 50%;
+        display: grid;
+        place-items: center;
+        pointer-events: auto;
+        cursor: pointer;
+        transform: translate(var(--x, 0), var(--y, 0)) translateY(var(--lift, 0));
+        transition:
+          transform 0.26s cubic-bezier(0.32, 0.72, 0.36, 1),
+          box-shadow 0.26s ease,
+          opacity 0.3s ease;
+        background: radial-gradient(circle at 50% 50%, var(--piece-top-a) 0%, var(--piece-top-b) 70%, var(--piece-rim) 100%);
+        box-shadow:
+          0 0 0 calc(var(--ps) * 0.075) var(--piece-side),
+          inset 0 0 0 2px var(--piece-rim);
+        font-size: calc(var(--ps) * 0.52);
+        font-weight: 600;
+        line-height: 1;
+      }
+      .piece span {
+        display: block;
+      }
+      .piece.r span {
+        color: var(--red);
+      }
+      .piece.b span {
+        color: var(--piece-black);
+        transform: rotate(180deg);
+      }
+      .piece.sel {
+        --lift: calc(var(--ps) * -0.18);
+        box-shadow:
+          0 0 0 calc(var(--ps) * 0.075) var(--piece-side),
+          0 0 0 calc(var(--ps) * 0.14) var(--accent),
+          inset 0 0 0 2px var(--accent);
+      }
+      .piece.gone {
+        opacity: 0;
+      }
+      .hud {
+        position: fixed;
+        top: 13px;
+        left: 50%;
+        transform: translateX(-50%);
+        display: flex;
+        align-items: center;
+        gap: 11px;
+        font-size: 13px;
+        letter-spacing: 0.18em;
+        color: var(--muted);
+        pointer-events: none;
+        z-index: 5;
+      }
+      .hud i {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: var(--red);
+        flex-shrink: 0;
+        transition: background 0.35s ease;
+      }
+      .hud.b i {
+        background: var(--piece-black);
+      }
+      body.side-layout .hud {
+        top: 50%;
+        left: 14px;
+        transform: translateY(-50%);
+        flex-direction: column;
+        gap: 8px;
+      }
+      body.side-layout .hud span {
+        writing-mode: vertical-rl;
+        letter-spacing: 0.22em;
+      }
+      .restart {
+        position: fixed;
+        top: 8px;
+        right: 12px;
+        padding: 8px 12px;
+        border: none;
+        background: none;
+        color: var(--restart);
+        font: inherit;
+        font-size: 13px;
+        letter-spacing: 0.12em;
+        cursor: pointer;
+        z-index: 5;
+        transition: color 0.2s ease;
+      }
+      .restart:hover {
+        color: var(--text);
+      }
+      body.side-layout .restart {
+        top: 50%;
+        right: 14px;
+        transform: translateY(-50%);
+        writing-mode: vertical-rl;
+        padding: 14px 6px;
+        letter-spacing: 0.18em;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="stage">
+      <div class="board" id="board">
+        <div class="surface" id="surface"></div>
+        <div class="hot" id="hot"></div>
+        <div class="pieces" id="pieces"></div>
+        <div class="marks" id="marks"></div>
+      </div>
+    </div>
+    <div class="hud" id="hud"><i></i><span>红方</span></div>
+    <button class="restart" id="restart">重新开局</button>
+    <script>
+      (() => {
+        "use strict";
+        const COLS = 9;
+        const ROWS = 10;
+        const SVGNS = "http://www.w3.org/2000/svg";
+        const MARGIN = 0.75;
+        const ORTHO = [
+          [1, 0],
+          [-1, 0],
+          [0, 1],
+          [0, -1],
+        ];
+        const DIAG = [
+          [1, 1],
+          [1, -1],
+          [-1, 1],
+          [-1, -1],
+        ];
+        const HORSE = [
+          [1, 2, 0, 1],
+          [2, 1, 1, 0],
+          [-1, 2, 0, 1],
+          [-2, 1, -1, 0],
+          [1, -2, 0, -1],
+          [2, -1, 1, 0],
+          [-1, -2, 0, -1],
+          [-2, -1, -1, 0],
+        ];
+        const CHARS = {
+          r: { K: "帅", A: "仕", E: "相", H: "马", R: "车", C: "炮", P: "兵" },
+          b: { K: "将", A: "士", E: "象", H: "马", R: "车", C: "炮", P: "卒" },
+        };
+        const dom = {
+          board: document.getElementById("board"),
+          surface: document.getElementById("surface"),
+          hot: document.getElementById("hot"),
+          marks: document.getElementById("marks"),
+          pieces: document.getElementById("pieces"),
+          hud: document.getElementById("hud"),
+          restart: document.getElementById("restart"),
+        };
+        const root = document.documentElement;
+        let cellSize = 56;
+        let pieceSize = 47;
+        let board = [];
+        let turn = "r";
+        let selected = null;
+        let legal = [];
+        let gameOver = false;
+        const inside = (x, y) => x >= 0 && x < COLS && y >= 0 && y < ROWS;
+        function createBoard() {
+          const b = Array.from({ length: ROWS }, () => Array(COLS).fill(null));
+          const back = ["R", "H", "E", "A", "K", "A", "E", "H", "R"];
+          for (let x = 0; x < COLS; x++) {
+            b[0][x] = { side: "b", type: back[x], el: null };
+            b[9][x] = { side: "r", type: back[x], el: null };
+          }
+          b[2][1] = { side: "b", type: "C", el: null };
+          b[2][7] = { side: "b", type: "C", el: null };
+          b[7][1] = { side: "r", type: "C", el: null };
+          b[7][7] = { side: "r", type: "C", el: null };
+          for (let x = 0; x < COLS; x += 2) {
+            b[3][x] = { side: "b", type: "P", el: null };
+            b[6][x] = { side: "r", type: "P", el: null };
+          }
+          return b;
+        }
+        function pseudoMoves(b, x, y) {
+          const p = b[y][x];
+          if (!p) return [];
+          const res = [];
+          const side = p.side;
+          const push = (nx, ny) => {
+            if (!inside(nx, ny)) return false;
+            const target = b[ny][nx];
+            if (target && target.side === side) return false;
+            res.push([nx, ny]);
+            return !target;
+          };
+          switch (p.type) {
+            case "R": {
+              for (const [dx, dy] of ORTHO) {
+                let nx = x + dx;
+                let ny = y + dy;
+                while (inside(nx, ny)) {
+                  const target = b[ny][nx];
+                  if (target) {
+                    if (target.side !== side) res.push([nx, ny]);
+                    break;
+                  }
+                  res.push([nx, ny]);
+                  nx += dx;
+                  ny += dy;
+                }
+              }
+              break;
+            }
+            case "C": {
+              for (const [dx, dy] of ORTHO) {
+                let nx = x + dx;
+                let ny = y + dy;
+                let jumped = false;
+                while (inside(nx, ny)) {
+                  const target = b[ny][nx];
+                  if (!jumped) {
+                    if (target) jumped = true;
+                    else res.push([nx, ny]);
+                  } else if (target) {
+                    if (target.side !== side) res.push([nx, ny]);
+                    break;
+                  }
+                  nx += dx;
+                  ny += dy;
+                }
+              }
+              break;
+            }
+            case "H": {
+              for (const [dx, dy, bx, by] of HORSE) {
+                const nx = x + dx;
+                const ny = y + dy;
+                if (!inside(nx, ny)) continue;
+                if (b[y + by][x + bx]) continue;
+                const target = b[ny][nx];
+                if (target && target.side === side) continue;
+                res.push([nx, ny]);
+              }
+              break;
+            }
+            case "E": {
+              for (const [dx, dy] of DIAG) {
+                const nx = x + dx * 2;
+                const ny = y + dy * 2;
+                if (!inside(nx, ny)) continue;
+                if (b[y + dy][x + dx]) continue;
+                if (side === "r" && ny < 5) continue;
+                if (side === "b" && ny > 4) continue;
+                const target = b[ny][nx];
+                if (target && target.side === side) continue;
+                res.push([nx, ny]);
+              }
+              break;
+            }
+            case "A": {
+              for (const [dx, dy] of DIAG) {
+                const nx = x + dx;
+                const ny = y + dy;
+                if (nx < 3 || nx > 5) continue;
+                if (side === "r" ? ny < 7 || ny > 9 : ny < 0 || ny > 2) continue;
+                const target = b[ny][nx];
+                if (target && target.side === side) continue;
+                res.push([nx, ny]);
+              }
+              break;
+            }
+            case "K": {
+              for (const [dx, dy] of ORTHO) {
+                const nx = x + dx;
+                const ny = y + dy;
+                if (nx < 3 || nx > 5) continue;
+                if (side === "r" ? ny < 7 || ny > 9 : ny < 0 || ny > 2) continue;
+                const target = b[ny][nx];
+                if (target && target.side === side) continue;
+                res.push([nx, ny]);
+              }
+              break;
+            }
+            case "P": {
+              const forward = side === "r" ? -1 : 1;
+              const crossed = side === "r" ? y <= 4 : y >= 5;
+              push(x, y + forward);
+              if (crossed) {
+                push(x - 1, y);
+                push(x + 1, y);
+              }
+              break;
+            }
+          }
+          return res;
+        }
+        function findKing(b, side) {
+          for (let y = 0; y < ROWS; y++) {
+            for (let x = 0; x < COLS; x++) {
+              const p = b[y][x];
+              if (p && p.side === side && p.type === "K") return [x, y];
+            }
+          }
+          return null;
+        }
+        function kingsFacing(b) {
+          const redKing = findKing(b, "r");
+          const blackKing = findKing(b, "b");
+          if (!redKing || !blackKing || redKing[0] !== blackKing[0]) return false;
+          const x = redKing[0];
+          const from = Math.min(redKing[1], blackKing[1]) + 1;
+          const to = Math.max(redKing[1], blackKing[1]);
+          for (let y = from; y < to; y++) {
+            if (b[y][x]) return false;
+          }
+          return true;
+        }
+        function inCheck(b, side) {
+          const king = findKing(b, side);
+          if (!king) return true;
+          const enemy = side === "r" ? "b" : "r";
+          for (let y = 0; y < ROWS; y++) {
+            for (let x = 0; x < COLS; x++) {
+              const p = b[y][x];
+              if (!p || p.side !== enemy) continue;
+              const moves = pseudoMoves(b, x, y);
+              for (let i = 0; i < moves.length; i++) {
+                if (moves[i][0] === king[0] && moves[i][1] === king[1]) return true;
+              }
+            }
+          }
+          return false;
+        }
+        function legalMoves(b, x, y) {
+          const p = b[y][x];
+          if (!p) return [];
+          const raw = pseudoMoves(b, x, y);
+          const out = [];
+          for (let i = 0; i < raw.length; i++) {
+            const nx = raw[i][0];
+            const ny = raw[i][1];
+            const captured = b[ny][nx];
+            if (captured && captured.type === "K" && captured.side !== p.side) continue;
+            b[ny][nx] = p;
+            b[y][x] = null;
+            const bad = kingsFacing(b) || inCheck(b, p.side);
+            b[y][x] = p;
+            b[ny][nx] = captured;
+            if (!bad) out.push([nx, ny]);
+          }
+          return out;
+        }
+        function hasLegalMove(side) {
+          for (let y = 0; y < ROWS; y++) {
+            for (let x = 0; x < COLS; x++) {
+              const p = board[y][x];
+              if (p && p.side === side && legalMoves(board, x, y).length) return true;
+            }
+          }
+          return false;
+        }
+        function createSvg(tag, attrs) {
+          const el = document.createElementNS(SVGNS, tag);
+          for (const key in attrs) el.setAttribute(key, attrs[key]);
+          return el;
+        }
+        function buildGrid() {
+          const svg = createSvg("svg", {
+            class: "grid",
+            viewBox: "0 0 950 1050",
+            preserveAspectRatio: "xMidYMid meet",
+          });
+          const lines = createSvg("g", {
+            fill: "none",
+            stroke: "var(--line)",
+            "stroke-width": "3.2",
+            "stroke-linecap": "round",
+          });
+          for (let i = 0; i < COLS; i++) {
+            const x = 75 + i * 100;
+            if (i === 0 || i === COLS - 1) {
+              lines.appendChild(createSvg("line", { x1: x, y1: 75, x2: x, y2: 975 }));
+            } else {
+              lines.appendChild(createSvg("line", { x1: x, y1: 75, x2: x, y2: 475 }));
+              lines.appendChild(createSvg("line", { x1: x, y1: 575, x2: x, y2: 975 }));
+            }
+          }
+          for (let j = 0; j < ROWS; j++) {
+            const y = 75 + j * 100;
+            lines.appendChild(createSvg("line", { x1: 75, y1: y, x2: 875, y2: y }));
+          }
+          [
+            [375, 75, 575, 275],
+            [575, 75, 375, 275],
+            [375, 775, 575, 975],
+            [575, 775, 375, 975],
+          ].forEach(([x1, y1, x2, y2]) => {
+            lines.appendChild(createSvg("line", { x1, y1, x2, y2 }));
+          });
+          svg.appendChild(lines);
+          const left = createSvg("text", { x: 280, y: 525, class: "river" });
+          left.textContent = "楚河";
+          svg.appendChild(left);
+          const right = createSvg("text", { x: 670, y: 525, class: "river" });
+          right.textContent = "汉界";
+          right.setAttribute("transform", "rotate(180 670 525)");
+          svg.appendChild(right);
+          dom.surface.appendChild(svg);
+        }
+        function cellCenter(x, y) {
+          return [(MARGIN + x) * cellSize, (MARGIN + y) * cellSize];
+        }
+        function placePiece(p, x, y) {
+          if (!p.el) return;
+          const [cx, cy] = cellCenter(x, y);
+          p.el.style.setProperty("--x", cx - pieceSize / 2 + "px");
+          p.el.style.setProperty("--y", cy - pieceSize / 2 + "px");
+        }
+        function buildHot() {
+          dom.hot.textContent = "";
+          const size = cellSize * 0.94;
+          const frag = document.createDocumentFragment();
+          for (let y = 0; y < ROWS; y++) {
+            for (let x = 0; x < COLS; x++) {
+              const hot = document.createElement("div");
+              hot.className = "hot";
+              hot.dataset.x = x;
+              hot.dataset.y = y;
+              const [cx, cy] = cellCenter(x, y);
+              hot.style.cssText = `width:${size}px;height:${size}px;` + `left:${cx - size / 2}px;top:${cy - size / 2}px;`;
+              frag.appendChild(hot);
+            }
+          }
+          dom.hot.appendChild(frag);
+        }
+        function buildPieces() {
+          dom.pieces.textContent = "";
+          const frag = document.createDocumentFragment();
+          for (let y = 0; y < ROWS; y++) {
+            for (let x = 0; x < COLS; x++) {
+              const p = board[y][x];
+              if (!p) continue;
+              const el = document.createElement("div");
+              el.className = "piece " + p.side;
+              el.dataset.x = x;
+              el.dataset.y = y;
+              const span = document.createElement("span");
+              span.textContent = CHARS[p.side][p.type];
+              el.appendChild(span);
+              p.el = el;
+              placePiece(p, x, y);
+              frag.appendChild(el);
+            }
+          }
+          dom.pieces.appendChild(frag);
+        }
+        function renderMarks() {
+          dom.marks.textContent = "";
+          if (!selected) return;
+          const frag = document.createDocumentFragment();
+          for (const [x, y] of legal) {
+            const occupied = !!board[y][x];
+            const size = cellSize * (occupied ? 0.66 : 0.24);
+            const mark = document.createElement("div");
+            mark.className = occupied ? "mark cap" : "mark";
+            const [cx, cy] = cellCenter(x, y);
+            mark.style.cssText = `width:${size}px;height:${size}px;` + `left:${cx - size / 2}px;top:${cy - size / 2}px;`;
+            frag.appendChild(mark);
+          }
+          dom.marks.appendChild(frag);
+        }
+        function updateHud() {
+          const isRed = turn === "r";
+          dom.hud.classList.toggle("b", !isRed);
+          dom.hud.querySelector("span").textContent = isRed ? "红方" : "黑方";
+        }
+        function showWinner() {
+          gameOver = true;
+          const winner = turn === "r" ? "b" : "r";
+          dom.hud.classList.toggle("b", winner === "b");
+          dom.hud.querySelector("span").textContent = (winner === "r" ? "红方" : "黑方") + "胜";
+        }
+        function clearSelection() {
+          if (selected) {
+            const [x, y] = selected;
+            const p = board[y][x];
+            if (p && p.el) p.el.classList.remove("sel");
+          }
+          selected = null;
+          legal = [];
+          dom.marks.textContent = "";
+        }
+        function select(x, y) {
+          selected = [x, y];
+          legal = legalMoves(board, x, y);
+          const p = board[y][x];
+          if (p && p.el) p.el.classList.add("sel");
+          renderMarks();
+        }
+        function doMove(fx, fy, tx, ty) {
+          const p = board[fy][fx];
+          const captured = board[ty][tx];
+          if (p.el) p.el.classList.remove("sel");
+          selected = null;
+          legal = [];
+          dom.marks.textContent = "";
+          board[ty][tx] = p;
+          board[fy][fx] = null;
+          if (p.el) {
+            p.el.dataset.x = tx;
+            p.el.dataset.y = ty;
+          }
+          placePiece(p, tx, ty);
+          if (captured && captured.el) {
+            const el = captured.el;
+            captured.el = null;
+            el.classList.add("gone");
+            el.style.pointerEvents = "none";
+            setTimeout(() => el.remove(), 340);
+          }
+          turn = turn === "r" ? "b" : "r";
+          updateHud();
+          if (!hasLegalMove(turn)) showWinner();
+        }
+        function handlePoint(x, y) {
+          if (gameOver) return;
+          if (selected) {
+            const [sx, sy] = selected;
+            if (sx === x && sy === y) {
+              clearSelection();
+              return;
+            }
+            for (let i = 0; i < legal.length; i++) {
+              if (legal[i][0] === x && legal[i][1] === y) {
+                doMove(sx, sy, x, y);
+                return;
+              }
+            }
+            const p = board[y][x];
+            if (p && p.side === turn) {
+              clearSelection();
+              select(x, y);
+              return;
+            }
+            clearSelection();
+            return;
+          }
+          const p = board[y][x];
+          if (p && p.side === turn) select(x, y);
+        }
+        function relayout() {
+          const W = window.innerWidth;
+          const H = window.innerHeight;
+          const edge = 4;
+          const sideW = 46;
+          const topH = 46;
+          const cellTop = Math.min((W - edge * 2) / 9.5, (H - topH - edge) / 10.5);
+          const cellSide = Math.min((W - sideW * 2) / 9.5, (H - edge * 2) / 10.5);
+          const useSide = cellSide > cellTop;
+          cellSize = Math.max(20, useSide ? cellSide : cellTop);
+          pieceSize = cellSize * 0.84;
+          document.body.classList.toggle("side-layout", useSide);
+          root.style.setProperty("--s", cellSize + "px");
+          root.style.setProperty("--ps", pieceSize + "px");
+          root.style.setProperty("--bw", 9.5 * cellSize + "px");
+          root.style.setProperty("--bh", 10.5 * cellSize + "px");
+          if (useSide) {
+            root.style.setProperty("--pad-l", sideW + "px");
+            root.style.setProperty("--pad-r", sideW + "px");
+            root.style.setProperty("--pad-t", edge + "px");
+            root.style.setProperty("--pad-b", edge + "px");
+          } else {
+            root.style.setProperty("--pad-l", edge + "px");
+            root.style.setProperty("--pad-r", edge + "px");
+            root.style.setProperty("--pad-t", topH + "px");
+            root.style.setProperty("--pad-b", edge + "px");
+          }
+          buildHot();
+          buildPieces();
+          if (selected) {
+            const [x, y] = selected;
+            const p = board[y][x];
+            if (p && p.el) p.el.classList.add("sel");
+            renderMarks();
+          }
+        }
+        function reset() {
+          board = createBoard();
+          turn = "r";
+          gameOver = false;
+          selected = null;
+          legal = [];
+          dom.marks.textContent = "";
+          buildPieces();
+          updateHud();
+        }
+        dom.board.addEventListener("click", (e) => {
+          const hot = e.target.closest(".hot");
+          if (hot) {
+            handlePoint(+hot.dataset.x, +hot.dataset.y);
+            return;
+          }
+          const piece = e.target.closest(".piece");
+          if (piece) {
+            handlePoint(+piece.dataset.x, +piece.dataset.y);
+          }
+        });
+        dom.restart.addEventListener("click", reset);
+        let resizeTimer = 0;
+        window.addEventListener("resize", () => {
+          clearTimeout(resizeTimer);
+          resizeTimer = setTimeout(relayout, 120);
+        });
+        board = createBoard();
+        buildGrid();
+        relayout();
+        updateHud();
+      })();
+    </script>
+  </body>
+</html>
