@@ -1,0 +1,209 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>身份证校验码</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+        --bg: #e8ecf2;
+        --ink: #1a1e26;
+        --faint: #98a2b1;
+        --accent: #2f5fd0;
+        --accent-soft: rgba(47, 95, 208, 0.12);
+        --sh-dark: rgba(158, 172, 194, 0.58);
+        --sh-light: rgba(255, 255, 255, 0.92);
+        --raised: 12px 12px 26px var(--sh-dark), -12px -12px 26px var(--sh-light);
+        --inset: inset 4px 4px 10px var(--sh-dark), inset -4px -4px 10px var(--sh-light);
+        --inset-sm: inset 2px 2px 6px var(--sh-dark), inset -2px -2px 6px var(--sh-light);
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #1e2228;
+          --ink: #e9ecf2;
+          --faint: #626b7a;
+          --accent: #8ab4ff;
+          --accent-soft: rgba(138, 180, 255, 0.16);
+          --sh-dark: rgba(0, 0, 0, 0.62);
+          --sh-light: rgba(255, 255, 255, 0.045);
+        }
+      }
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        margin: 0;
+      }
+      body {
+        min-height: 100vh;
+        min-height: 100dvh;
+        display: flex;
+        justify-content: center;
+        align-items: flex-start;
+        padding: clamp(28px, 6vw, 64px) clamp(16px, 4vw, 32px);
+        background: var(--bg);
+        color: var(--ink);
+        line-height: 1.5;
+        -webkit-font-smoothing: antialiased;
+        -webkit-tap-highlight-color: transparent;
+      }
+      .app {
+        width: 100%;
+        max-width: 560px;
+        display: flex;
+        flex-direction: column;
+        gap: clamp(18px, 2.6vw, 26px);
+      }
+      h1 {
+        margin: 0;
+        padding: 0 4px;
+        text-align: center;
+        font-size: clamp(22px, 4vw, 30px);
+        font-weight: 650;
+        letter-spacing: -0.02em;
+      }
+      .panel {
+        display: flex;
+        flex-direction: column;
+        gap: clamp(16px, 2.4vw, 22px);
+        padding: clamp(16px, 2.8vw, 24px);
+        border-radius: 28px;
+        background: var(--bg);
+        box-shadow: var(--raised);
+      }
+      .input-shell {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        height: clamp(54px, 7vw, 60px);
+        padding: 0 clamp(14px, 2.4vw, 18px);
+        border-radius: 16px;
+        background: var(--bg);
+        box-shadow: var(--inset);
+        transition: box-shadow 0.25s ease;
+      }
+      .input-shell:focus-within {
+        box-shadow:
+          var(--inset),
+          0 0 0 2px var(--accent-soft);
+      }
+      .sr-only {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        padding: 0;
+        margin: -1px;
+        overflow: hidden;
+        clip: rect(0, 0, 0, 0);
+        white-space: nowrap;
+        border: 0;
+      }
+      #idInput {
+        flex: 1;
+        min-width: 0;
+        border: 0;
+        outline: 0;
+        padding: 0;
+        background: transparent;
+        color: var(--ink);
+        font: inherit;
+        font-size: clamp(16px, 2.4vw, 19px);
+        font-variant-numeric: tabular-nums;
+        letter-spacing: 0.06em;
+        caret-color: var(--accent);
+      }
+      #idInput::placeholder {
+        color: var(--faint);
+        letter-spacing: 0.02em;
+      }
+      .counter {
+        flex: none;
+        color: var(--faint);
+        font-size: 12px;
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+      }
+      .answer {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 6px;
+        padding: clamp(16px, 3vw, 24px);
+        border-radius: 20px;
+        background: var(--bg);
+        box-shadow: var(--inset-sm);
+        transition: opacity 0.3s ease;
+      }
+      .answer.is-idle {
+        opacity: 0.45;
+      }
+      .answer-label {
+        color: var(--faint);
+        font-size: 11px;
+        line-height: 1;
+        letter-spacing: 0.1em;
+      }
+      .answer-code {
+        color: var(--accent);
+        font-size: clamp(42px, 10vw, 60px);
+        font-weight: 700;
+        line-height: 1;
+        font-variant-numeric: tabular-nums;
+      }
+      .answer.is-idle .answer-code {
+        color: var(--faint);
+      }
+      @media (prefers-reduced-motion: reduce) {
+        * {
+          transition-duration: 0.01ms !important;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="app">
+      <h1>身份证校验码计算</h1>
+      <section class="panel">
+        <div class="input-shell">
+          <label class="sr-only" for="idInput">身份证前 17 位</label>
+          <input id="idInput" type="text" inputmode="numeric" maxlength="17" autocomplete="off" spellcheck="false" placeholder="输入前 17 位数字" />
+          <span class="counter" id="counter">0 / 17</span>
+        </div>
+        <div class="answer is-idle" id="answer" aria-live="polite">
+          <span class="answer-label">末位校验码</span>
+          <span class="answer-code" id="code">—</span>
+        </div>
+      </section>
+    </main>
+    <script>
+      const LENGTH = 17;
+      const WEIGHTS = [7, 9, 10, 5, 8, 4, 2, 1, 6, 3, 7, 9, 10, 5, 8, 4, 2];
+      const CODE_MAP = ["1", "0", "X", "9", "8", "7", "6", "5", "4", "3", "2"];
+      const inputEl = document.getElementById("idInput");
+      const counterEl = document.getElementById("counter");
+      const answerEl = document.getElementById("answer");
+      const codeEl = document.getElementById("code");
+      function checkCode(first17) {
+        let total = 0;
+        for (let i = 0; i < LENGTH; i++) {
+          total += Number(first17[i]) * WEIGHTS[i];
+        }
+        return CODE_MAP[total % 11];
+      }
+      function render() {
+        const raw = inputEl.value.replace(/\D/g, "").slice(0, LENGTH);
+        if (raw !== inputEl.value) inputEl.value = raw;
+        counterEl.textContent = `${raw.length} / ${LENGTH}`;
+        const complete = raw.length === LENGTH;
+        codeEl.textContent = complete ? checkCode(raw) : "—";
+        answerEl.classList.toggle("is-idle", !complete);
+      }
+      inputEl.addEventListener("input", render);
+      render();
+    </script>
+  </body>
+</html>
