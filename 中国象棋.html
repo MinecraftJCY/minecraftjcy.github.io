@@ -34,7 +34,6 @@
         --muted: rgba(70, 58, 40, 0.62);
         --text: #3a3126;
         --accent: #b23a2f;
-        --restart: rgba(70, 58, 40, 0.5);
       }
       @media (prefers-color-scheme: dark) {
         :root {
@@ -52,7 +51,6 @@
           --muted: rgba(206, 192, 170, 0.55);
           --text: #ddd2bd;
           --accent: #d1563f;
-          --restart: rgba(206, 192, 170, 0.45);
         }
       }
       html,
@@ -189,8 +187,23 @@
         font-size: 13px;
         letter-spacing: 0.18em;
         color: var(--muted);
-        pointer-events: none;
+        pointer-events: auto;
+        cursor: pointer;
+        padding: 7px 14px;
+        border-radius: 999px;
+        background: var(--bg);
+        box-shadow:
+          0 0 0 1px var(--piece-rim),
+          0 6px 16px rgba(0, 0, 0, 0.08);
         z-index: 5;
+        transition:
+          box-shadow 0.2s ease,
+          background 0.2s ease;
+      }
+      .hud:hover {
+        box-shadow:
+          0 0 0 1px var(--piece-rim),
+          0 8px 20px rgba(0, 0, 0, 0.12);
       }
       .hud i {
         width: 7px;
@@ -205,40 +218,81 @@
       }
       body.side-layout .hud {
         top: 50%;
-        left: 14px;
+        left: 8px;
         transform: translateY(-50%);
         flex-direction: column;
-        gap: 8px;
+        gap: 6px;
+        padding: 10px 5px;
       }
       body.side-layout .hud span {
         writing-mode: vertical-rl;
         letter-spacing: 0.22em;
       }
-      .restart {
-        position: fixed;
-        top: 8px;
-        right: 12px;
-        padding: 8px 12px;
+      .menu {
+        position: absolute;
+        top: calc(100% + 10px);
+        left: 50%;
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        padding: 6px;
+        min-width: 96px;
+        border-radius: 14px;
+        background: var(--bg);
+        box-shadow:
+          0 0 0 1px var(--piece-rim),
+          0 12px 28px rgba(0, 0, 0, 0.18);
+        opacity: 0;
+        visibility: hidden;
+        transform: translateX(-50%) translateY(-6px);
+        transition:
+          opacity 0.16s ease,
+          transform 0.16s ease,
+          visibility 0.16s;
+        pointer-events: none;
+        z-index: 6;
+      }
+      .hud.open .menu {
+        opacity: 1;
+        visibility: visible;
+        transform: translateX(-50%) translateY(0);
+        pointer-events: auto;
+      }
+      body.side-layout .hud .menu {
+        top: 50%;
+        left: calc(100% + 10px);
+        transform: translateY(-50%) translateX(-6px);
+      }
+      body.side-layout .hud.open .menu {
+        transform: translateY(-50%) translateX(0);
+      }
+      .menu-item {
+        appearance: none;
         border: none;
-        background: none;
-        color: var(--restart);
+        background: transparent;
+        color: var(--text);
         font: inherit;
         font-size: 13px;
-        letter-spacing: 0.12em;
+        letter-spacing: 0.14em;
+        padding: 9px 14px;
+        border-radius: 9px;
         cursor: pointer;
-        z-index: 5;
-        transition: color 0.2s ease;
+        white-space: nowrap;
+        text-align: center;
+        transition:
+          background 0.15s ease,
+          color 0.15s ease;
       }
-      .restart:hover {
-        color: var(--text);
+      .menu-item:hover {
+        background: var(--bg-2);
       }
-      body.side-layout .restart {
-        top: 50%;
-        right: 14px;
-        transform: translateY(-50%);
-        writing-mode: vertical-rl;
-        padding: 14px 6px;
-        letter-spacing: 0.18em;
+      .menu-item:active {
+        background: var(--piece-rim);
+      }
+      .menu-item:disabled {
+        opacity: 0.35;
+        cursor: default;
+        background: transparent;
       }
     </style>
   </head>
@@ -251,8 +305,13 @@
         <div class="marks" id="marks"></div>
       </div>
     </div>
-    <div class="hud" id="hud"><i></i><span>红方</span></div>
-    <button class="restart" id="restart">重新开局</button>
+    <div class="hud" id="hud" role="button" aria-haspopup="true" aria-expanded="false">
+      <i></i><span>红方</span>
+      <div class="menu" id="menu">
+        <button class="menu-item" id="undoBtn" type="button">悔棋</button>
+        <button class="menu-item" id="restartBtn" type="button">重新开局</button>
+      </div>
+    </div>
     <script>
       (() => {
         "use strict";
@@ -293,7 +352,9 @@
           marks: document.getElementById("marks"),
           pieces: document.getElementById("pieces"),
           hud: document.getElementById("hud"),
-          restart: document.getElementById("restart"),
+          menu: document.getElementById("menu"),
+          undoBtn: document.getElementById("undoBtn"),
+          restartBtn: document.getElementById("restartBtn"),
         };
         const root = document.documentElement;
         let cellSize = 56;
@@ -303,6 +364,8 @@
         let selected = null;
         let legal = [];
         let gameOver = false;
+        let menuOpen = false;
+        const history = [];
         const inside = (x, y) => x >= 0 && x < COLS && y >= 0 && y < ROWS;
         function createBoard() {
           const b = Array.from({ length: ROWS }, () => Array(COLS).fill(null));
@@ -614,6 +677,14 @@
           dom.hud.classList.toggle("b", !isRed);
           dom.hud.querySelector("span").textContent = isRed ? "红方" : "黑方";
         }
+        function updateUndoState() {
+          dom.undoBtn.disabled = history.length === 0;
+        }
+        function toggleMenu(force) {
+          menuOpen = typeof force === "boolean" ? force : !menuOpen;
+          dom.hud.classList.toggle("open", menuOpen);
+          dom.hud.setAttribute("aria-expanded", menuOpen ? "true" : "false");
+        }
         function showWinner() {
           gameOver = true;
           const winner = turn === "r" ? "b" : "r";
@@ -637,9 +708,30 @@
           if (p && p.el) p.el.classList.add("sel");
           renderMarks();
         }
+        function snapshot() {
+          return board.map((row) => row.map((p) => (p ? { side: p.side, type: p.type } : null)));
+        }
+        function restoreBoard(snap) {
+          board = snap.map((row) => row.map((p) => (p ? { side: p.side, type: p.type, el: null } : null)));
+          selected = null;
+          legal = [];
+          dom.marks.textContent = "";
+          buildPieces();
+        }
+        function undoMove() {
+          if (!history.length) return false;
+          const prev = history.pop();
+          restoreBoard(prev.board);
+          turn = prev.turn;
+          gameOver = false;
+          updateHud();
+          updateUndoState();
+          return true;
+        }
         function doMove(fx, fy, tx, ty) {
           const p = board[fy][fx];
           const captured = board[ty][tx];
+          history.push({ board: snapshot(), turn });
           if (p.el) p.el.classList.remove("sel");
           selected = null;
           legal = [];
@@ -660,6 +752,7 @@
           }
           turn = turn === "r" ? "b" : "r";
           updateHud();
+          updateUndoState();
           if (!hasLegalMove(turn)) showWinner();
         }
         function handlePoint(x, y) {
@@ -730,9 +823,11 @@
           gameOver = false;
           selected = null;
           legal = [];
+          history.length = 0;
           dom.marks.textContent = "";
           buildPieces();
           updateHud();
+          updateUndoState();
         }
         dom.board.addEventListener("click", (e) => {
           const hot = e.target.closest(".hot");
@@ -745,7 +840,24 @@
             handlePoint(+piece.dataset.x, +piece.dataset.y);
           }
         });
-        dom.restart.addEventListener("click", reset);
+        dom.hud.addEventListener("click", (e) => {
+          if (e.target.closest(".menu")) return;
+          toggleMenu();
+        });
+        document.addEventListener("click", (e) => {
+          if (!e.target.closest(".hud")) toggleMenu(false);
+        });
+        document.addEventListener("keydown", (e) => {
+          if (e.key === "Escape") toggleMenu(false);
+        });
+        dom.undoBtn.addEventListener("click", () => {
+          undoMove();
+          toggleMenu(false);
+        });
+        dom.restartBtn.addEventListener("click", () => {
+          reset();
+          toggleMenu(false);
+        });
         let resizeTimer = 0;
         window.addEventListener("resize", () => {
           clearTimeout(resizeTimer);
@@ -755,6 +867,7 @@
         buildGrid();
         relayout();
         updateHud();
+        updateUndoState();
       })();
     </script>
   </body>
