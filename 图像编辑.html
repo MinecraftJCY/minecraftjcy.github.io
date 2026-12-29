@@ -96,7 +96,8 @@
         display: flex;
         align-items: center;
         justify-content: center;
-        padding: 20px;
+        padding: 8px;
+        height: clamp(280px, 46dvh, 520px);
         min-height: 240px;
         background: var(--bg-inset);
         overflow: hidden;
@@ -104,9 +105,9 @@
       .stage::after {
         content: "";
         position: absolute;
-        inset: 8px;
+        inset: 4px;
         border: 2px dashed var(--accent);
-        border-radius: 12px;
+        border-radius: 10px;
         background: var(--accent-muted);
         opacity: 0;
         pointer-events: none;
@@ -115,15 +116,40 @@
       .stage.is-dragover::after {
         opacity: 1;
       }
+      .preview-viewport {
+        position: relative;
+        flex: 1;
+        align-self: stretch;
+        min-width: 0;
+        min-height: 0;
+        overflow: hidden;
+        touch-action: none;
+        cursor: grab;
+        border-radius: 4px;
+        outline: none;
+      }
+      .preview-viewport.is-dragging {
+        cursor: grabbing;
+      }
+      .preview-viewport:focus-visible {
+        box-shadow: 0 0 0 3px var(--focus-ring);
+      }
       .preview {
+        position: absolute;
+        left: 50%;
+        top: 50%;
         display: block;
-        max-width: 100%;
-        max-height: 46vh;
-        object-fit: contain;
-        border-radius: 6px;
-        box-shadow:
-          0 0 0 1px var(--border-muted),
-          var(--shadow-float);
+        max-width: none;
+        max-height: none;
+        transform-origin: center;
+        user-select: none;
+        -webkit-user-drag: none;
+        border-radius: 2px;
+        box-shadow: 0 0 0 1px var(--border-muted);
+        will-change: transform;
+      }
+      .preview.is-pixelated {
+        image-rendering: pixelated;
       }
       .dropzone {
         display: flex;
@@ -143,6 +169,10 @@
       }
       .dropzone:hover {
         border-color: var(--accent);
+      }
+      .dropzone:focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 2px;
       }
       .dropzone__title {
         font-size: 14px;
@@ -346,48 +376,65 @@
         height: 20px;
       }
       .slider {
+        --thumb-size: 16px;
+        --track-size: 4px;
+        --ratio: 1;
+        --fill-end: calc(var(--thumb-size) / 2 + (100% - var(--thumb-size)) * var(--ratio));
         flex: 1;
         min-width: 0;
         height: 20px;
         margin: 0;
+        padding: 0;
+        border: 0;
         appearance: none;
         -webkit-appearance: none;
         background: transparent;
         cursor: pointer;
       }
       .slider::-webkit-slider-runnable-track {
-        height: 4px;
+        height: var(--track-size);
         border-radius: 999px;
-        background: linear-gradient(to right, var(--accent) 0 var(--fill, 85%), var(--border-default) var(--fill, 85%) 100%);
+        background: linear-gradient(to right, var(--accent) 0 var(--fill-end), var(--border-default) var(--fill-end) 100%);
       }
       .slider::-webkit-slider-thumb {
         -webkit-appearance: none;
         appearance: none;
-        width: 16px;
-        height: 16px;
-        margin-top: -6px;
+        box-sizing: border-box;
+        width: var(--thumb-size);
+        height: var(--thumb-size);
+        margin-top: calc((var(--track-size) - var(--thumb-size)) / 2);
         border-radius: 50%;
         background: var(--bg-default);
         border: 1px solid var(--border-default);
         box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
       }
       .slider::-moz-range-track {
-        height: 4px;
+        height: var(--track-size);
         border-radius: 999px;
         background: var(--border-default);
       }
       .slider::-moz-range-progress {
-        height: 4px;
+        height: var(--track-size);
         border-radius: 999px;
         background: var(--accent);
       }
       .slider::-moz-range-thumb {
-        width: 14px;
-        height: 14px;
+        box-sizing: border-box;
+        width: var(--thumb-size);
+        height: var(--thumb-size);
         border-radius: 50%;
         background: var(--bg-default);
         border: 1px solid var(--border-default);
         box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+      }
+      @media (pointer: coarse) {
+        .slider-row {
+          height: 28px;
+        }
+        .slider {
+          --thumb-size: 20px;
+          height: 28px;
+        }
       }
       .slider:focus-visible {
         outline: none;
@@ -532,10 +579,9 @@
           order: 0;
           flex: 1;
           min-width: 0;
-          padding: 32px;
-        }
-        .preview {
-          max-height: 100%;
+          height: auto;
+          min-height: 0;
+          padding: 16px;
         }
         .panel {
           order: -1;
@@ -566,7 +612,9 @@
   <body>
     <main class="layout">
       <section class="stage" id="stage">
-        <img class="preview" id="preview" alt="处理后的预览图" hidden />
+        <div class="preview-viewport" id="previewViewport" tabindex="0" role="group" aria-label="图像预览" hidden>
+          <img class="preview" id="preview" alt="处理后的预览图" draggable="false" hidden />
+        </div>
         <button type="button" class="dropzone" id="dropzone">
           <span class="dropzone__title">上传图片</span>
           <span class="dropzone__hint">点击选择文件，或将图片拖拽到这里</span>
@@ -590,7 +638,7 @@
                 <span class="dim__label">宽度</span>
                 <input class="input" type="number" id="widthInput" min="1" step="1" inputmode="numeric" />
               </label>
-              <span class="dims__sep">×</span>
+              <span class="dims__sep" aria-hidden="true">×</span>
               <label class="dim">
                 <span class="dim__label">高度</span>
                 <input class="input" type="number" id="heightInput" min="1" step="1" inputmode="numeric" />
@@ -598,8 +646,8 @@
             </div>
           </section>
           <section class="section">
-            <h2 class="section__title">格式</h2>
-            <div class="segmented" id="formatGroup">
+            <h2 class="section__title" id="formatTitle">格式</h2>
+            <div class="segmented" id="formatGroup" role="radiogroup" aria-labelledby="formatTitle">
               <label class="segmented__item">
                 <input type="radio" name="format" value="image/jpeg" checked />
                 <span>JPEG</span>
@@ -615,20 +663,20 @@
             </div>
           </section>
           <section class="section" id="qualitySection">
-            <h2 class="section__title">质量</h2>
+            <h2 class="section__title" id="qualityTitle">质量</h2>
             <div class="slider-row" id="qualityControl">
-              <input class="slider" id="qualityInput" type="range" min="1" max="100" step="1" value="85" />
-              <span class="slider__value" id="qualityValue">85%</span>
+              <input class="slider" id="qualityInput" type="range" min="1" max="100" step="1" value="100" aria-labelledby="qualityTitle" />
+              <span class="slider__value" id="qualityValue">100%</span>
             </div>
             <p class="quality-note" id="qualityNote" hidden>PNG 格式不支持质量压缩</p>
           </section>
           <section class="section" id="targetSection">
-            <h2 class="section__title">目标文件大小</h2>
+            <h2 class="section__title" id="targetTitle">目标文件大小</h2>
             <div class="input-group">
-              <input class="input" type="number" id="targetInput" min="0" step="any" inputmode="decimal" placeholder="当前文件大小" />
+              <input class="input" type="number" id="targetInput" min="0" step="any" inputmode="decimal" placeholder="当前文件大小" aria-labelledby="targetTitle" />
               <button type="button" class="input-group__suffix" id="unitBtn" aria-label="切换单位">KB</button>
             </div>
-            <p class="hint" id="targetHint" hidden></p>
+            <p class="hint" id="targetHint" role="status" hidden></p>
           </section>
         </div>
         <div class="panel__footer">
@@ -641,7 +689,7 @@
       </aside>
     </main>
     <input type="file" id="fileInput" accept="image/*" hidden />
-    <div class="toast" id="toast" hidden></div>
+    <div class="toast" id="toast" role="status" hidden></div>
     <script>
       (() => {
         "use strict";
@@ -650,22 +698,35 @@
           "image/webp": { ext: "webp", lossy: true },
           "image/png": { ext: "png", lossy: false },
         };
+        const DEFAULT_QUALITY = 1;
+        const KB = 1024;
+        const MB = KB * 1024;
         const UNITS = [
           { label: "B", factor: 1 },
-          { label: "KB", factor: 1024 },
-          { label: "MB", factor: 1024 * 1024 },
+          { label: "KB", factor: KB },
+          { label: "MB", factor: MB },
         ];
         const $ = (id) => document.getElementById(id);
-        const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
+        const clamp = (v, min, max) => Math.min(max, Math.max(min, v));
         function debounce(fn, delay) {
           let timer = 0;
+          let pending = false;
           const call = (...args) => {
             clearTimeout(timer);
-            timer = setTimeout(() => fn(...args), delay);
+            pending = true;
+            timer = setTimeout(() => {
+              pending = false;
+              fn(...args);
+            }, delay);
           };
-          call.cancel = () => clearTimeout(timer);
-          call.flush = (...args) => {
+          call.cancel = () => {
             clearTimeout(timer);
+            pending = false;
+          };
+          call.flush = (...args) => {
+            if (!pending) return;
+            clearTimeout(timer);
+            pending = false;
             fn(...args);
           };
           return call;
@@ -682,6 +743,7 @@
           stage: $("stage"),
           dropzone: $("dropzone"),
           fileInput: $("fileInput"),
+          previewViewport: $("previewViewport"),
           preview: $("preview"),
           panel: $("panel"),
           fileName: $("fileName"),
@@ -701,20 +763,18 @@
           downloadBtn: $("downloadBtn"),
           toast: $("toast"),
         };
-        const state = {
-          source: null,
-          name: "image",
-          origW: 0,
-          origH: 0,
-          width: 0,
-          height: 0,
-          quality: 0.85,
-          format: "image/jpeg",
-          unitIndex: 1,
-          unitManual: false,
-          targetBytes: null,
-          blob: null,
-          url: null,
+        const source = { bitmap: null, name: "image", w: 0, h: 0 };
+        const output = { format: "image/jpeg", quality: DEFAULT_QUALITY, w: 0, h: 0, blob: null, url: null, blobFormat: "image/jpeg", blobW: 0, blobH: 0 };
+        const target = { bytes: null, unit: 1, manual: false };
+        const view = {
+          scale: 1,
+          fit: 1,
+          x: 0,
+          y: 0,
+          manual: false,
+          pointers: new Map(),
+          drag: null,
+          pinch: null,
         };
         const canvas = document.createElement("canvas");
         const ctx = canvas.getContext("2d");
@@ -723,18 +783,20 @@
         const loadGuard = guard();
         let toastTimer = 0;
         let toastHideTimer = 0;
-        const isLossy = () => FORMATS[state.format].lossy;
-        const currentUnit = () => UNITS[state.unitIndex];
+        const currentUnit = () => UNITS[target.unit];
+        const isLossy = () => FORMATS[output.format].lossy;
         function formatBytes(bytes) {
           if (!Number.isFinite(bytes)) return "—";
-          if (bytes < 1024) return `${bytes} B`;
-          if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
-          return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+          if (bytes < KB) return `${bytes} B`;
+          const kb = bytes / KB;
+          if (kb < 1023.95) return `${kb.toFixed(1)} KB`;
+          return `${(bytes / MB).toFixed(2)} MB`;
         }
         function formatNumber(value) {
           if (value >= 100) return String(Math.round(value));
           if (value >= 10) return String(Math.round(value * 10) / 10);
-          return String(Math.round(value * 100) / 100);
+          if (value >= 1) return String(Math.round(value * 100) / 100);
+          return String(Number(value.toPrecision(2)));
         }
         function showToast(message) {
           els.toast.textContent = message;
@@ -760,150 +822,299 @@
           element.textContent = text;
           element.className = tone ? `hint hint--${tone}` : "hint";
         }
-        function renderSlider() {
+        function viewportSize() {
+          return {
+            w: els.previewViewport.clientWidth,
+            h: els.previewViewport.clientHeight,
+          };
+        }
+        function getFitScale() {
+          const { w, h } = viewportSize();
+          if (!w || !h || !output.w || !output.h) return 1;
+          return Math.min(w / output.w, h / output.h);
+        }
+        function clampScale(value) {
+          const fit = getFitScale();
+          if (!Number.isFinite(value)) return fit;
+          return Math.max(fit, value);
+        }
+        function clampPan() {
+          const { w, h } = viewportSize();
+          if (!w || !h || !output.w || !output.h) {
+            view.x = 0;
+            view.y = 0;
+            return;
+          }
+          const scaledW = output.w * view.scale;
+          const scaledH = output.h * view.scale;
+          const maxX = Math.max(0, (scaledW - w) / 2);
+          const maxY = Math.max(0, (scaledH - h) / 2);
+          view.x = clamp(view.x, -maxX, maxX);
+          view.y = clamp(view.y, -maxY, maxY);
+        }
+        function renderView() {
+          els.preview.style.transform = `translate(calc(-50% + ${view.x}px), calc(-50% + ${view.y}px)) scale(${view.scale})`;
+          const pixelRatio = view.scale * (window.devicePixelRatio || 1);
+          els.preview.classList.toggle("is-pixelated", pixelRatio > 1);
+        }
+        function fitView() {
+          if (!source.bitmap) return;
+          const fit = getFitScale();
+          view.fit = fit;
+          view.scale = fit;
+          view.x = 0;
+          view.y = 0;
+          view.manual = false;
+          clampPan();
+          renderView();
+        }
+        function zoomAt(clientX, clientY, nextScale) {
+          if (!Number.isFinite(nextScale)) return;
+          const rect = els.previewViewport.getBoundingClientRect();
+          const px = clientX - rect.left - rect.width / 2;
+          const py = clientY - rect.top - rect.height / 2;
+          const scale = clampScale(nextScale);
+          const ratio = scale / view.scale;
+          if (!Number.isFinite(ratio) || ratio === 1) return;
+          view.x += (px - view.x) * (1 - ratio);
+          view.y += (py - view.y) * (1 - ratio);
+          view.scale = scale;
+          clampPan();
+          view.manual = true;
+          renderView();
+        }
+        function zoomBy(factor) {
+          const rect = els.previewViewport.getBoundingClientRect();
+          zoomAt(rect.left + rect.width / 2, rect.top + rect.height / 2, view.scale * factor);
+        }
+        function panBy(dx, dy) {
+          const px = view.x;
+          const py = view.y;
+          view.x += dx;
+          view.y += dy;
+          clampPan();
+          if (view.x !== px || view.y !== py) {
+            view.manual = true;
+            renderView();
+          }
+        }
+        function handleResize() {
+          if (!source.bitmap || els.previewViewport.hidden) return;
+          view.fit = getFitScale();
+          if (!view.manual) {
+            fitView();
+          } else {
+            view.scale = clampScale(view.scale);
+            clampPan();
+            renderView();
+          }
+        }
+        function watchDpr() {
+          if (typeof window.matchMedia !== "function") return;
+          const mq = window.matchMedia(`(resolution: ${window.devicePixelRatio || 1}dppx)`);
+          const onChange = () => {
+            mq.removeEventListener("change", onChange);
+            handleResize();
+            watchDpr();
+          };
+          mq.addEventListener("change", onChange);
+        }
+        function renderQualitySlider() {
           const min = Number(els.qualityInput.min);
           const max = Number(els.qualityInput.max);
           const value = Number(els.qualityInput.value);
-          const percent = ((value - min) / (max - min)) * 100;
-          els.qualityInput.style.setProperty("--fill", `${percent.toFixed(2)}%`);
+          const ratio = max > min ? (value - min) / (max - min) : 0;
+          els.qualityInput.style.setProperty("--ratio", ratio.toFixed(4));
         }
         function renderUnit() {
           els.unitBtn.textContent = currentUnit().label;
+          els.unitBtn.setAttribute("aria-label", `切换单位，当前 ${currentUnit().label}`);
+        }
+        function autoSelectUnit() {
+          if (target.manual) return;
+          if (els.targetInput.value.trim()) return;
+          const size = output.blob ? output.blob.size : 0;
+          let index = 0;
+          if (size >= MB) index = 2;
+          else if (size >= KB) index = 1;
+          if (target.unit === index) return;
+          target.unit = index;
+          renderUnit();
         }
         function renderTargetPlaceholder() {
-          els.targetInput.placeholder = state.blob ? `当前 ${formatBytes(state.blob.size)}` : "当前文件大小";
-          if (!els.targetInput.value.trim()) autoSelectUnit();
-        }
-        function renderOutput(blob) {
-          els.preview.src = state.url;
-          els.preview.hidden = false;
-          els.sizeValue.textContent = formatBytes(blob.size);
-          els.downloadBtn.disabled = false;
-          renderTargetPlaceholder();
+          if (!output.blob) {
+            els.targetInput.placeholder = "当前文件大小";
+            return;
+          }
+          autoSelectUnit();
+          const unit = currentUnit();
+          els.targetInput.placeholder = `当前 ${formatNumber(output.blob.size / unit.factor)} ${unit.label}`;
         }
         function renderFormat() {
           const lossy = isLossy();
           els.qualityControl.hidden = !lossy;
           els.qualityNote.hidden = lossy;
         }
-        function autoSelectUnit() {
-          if (state.unitManual) return;
-          const size = state.blob ? state.blob.size : 0;
-          let index = 0;
-          if (size >= 1024 * 1024) index = 2;
-          else if (size >= 1024) index = 1;
-          if (state.unitIndex === index) return;
-          state.unitIndex = index;
+        function syncControls() {
+          setQuality(output.quality);
+          for (const input of els.formatGroup.querySelectorAll('input[name="format"]')) {
+            input.checked = input.value === output.format;
+          }
+          if (!target.bytes) els.targetInput.value = "";
           renderUnit();
+          renderFormat();
         }
-        function drawCanvas(width, height) {
-          canvas.width = width;
-          canvas.height = height;
+        function encodeAt(w, h, quality) {
+          if (!source.bitmap) return Promise.resolve(null);
+          canvas.width = w;
+          canvas.height = h;
           ctx.imageSmoothingEnabled = true;
           ctx.imageSmoothingQuality = "high";
-          ctx.clearRect(0, 0, width, height);
-          if (state.format === "image/jpeg") {
+          ctx.clearRect(0, 0, w, h);
+          if (output.format === "image/jpeg") {
             ctx.fillStyle = "#ffffff";
-            ctx.fillRect(0, 0, width, height);
+            ctx.fillRect(0, 0, w, h);
           }
-          ctx.drawImage(state.source, 0, 0, width, height);
+          ctx.drawImage(source.bitmap, 0, 0, w, h);
+          return new Promise((resolve) => canvas.toBlob(resolve, output.format, quality));
         }
-        function encodeImage(width, height, quality) {
-          if (!state.source) return Promise.resolve(null);
-          drawCanvas(width, height);
-          return new Promise((resolve) => {
-            canvas.toBlob(resolve, state.format, quality);
-          });
+        function applyBlob(blob, { resetZoom = false } = {}) {
+          const prevW = els.preview.width;
+          const prevH = els.preview.height;
+          const prevScale = view.scale;
+          const prevX = view.x;
+          const prevY = view.y;
+          const prevManual = view.manual;
+          els.preview.width = output.w;
+          els.preview.height = output.h;
+          els.preview.src = output.url;
+          els.preview.hidden = false;
+          els.sizeValue.textContent = formatBytes(blob.size);
+          els.downloadBtn.disabled = false;
+          renderTargetPlaceholder();
+          const applyView = () => {
+            if (resetZoom) {
+              fitView();
+              return;
+            }
+            const sizeChanged = prevW > 0 && prevH > 0 && (prevW !== output.w || prevH !== output.h);
+            if (sizeChanged) {
+              const displayW = prevW * prevScale;
+              view.fit = getFitScale();
+              view.scale = Math.max(view.fit, displayW / output.w);
+              view.x = prevX;
+              view.y = prevY;
+              view.manual = prevManual;
+              clampPan();
+              renderView();
+            } else {
+              view.fit = getFitScale();
+              view.scale = clampScale(view.scale);
+              clampPan();
+              renderView();
+            }
+          };
+          if (els.previewViewport.clientWidth) applyView();
+          else requestAnimationFrame(applyView);
         }
-        function commitBlob(blob) {
+        function commitBlob(blob, options) {
           previewGuard.cancel();
-          if (state.url) URL.revokeObjectURL(state.url);
-          state.url = URL.createObjectURL(blob);
-          state.blob = blob;
-          renderOutput(blob);
+          if (output.url) URL.revokeObjectURL(output.url);
+          output.url = URL.createObjectURL(blob);
+          output.blob = blob;
+          output.blobFormat = output.format;
+          output.blobW = output.w;
+          output.blobH = output.h;
+          applyBlob(blob, options);
         }
-        async function refreshPreview() {
-          if (!state.source) return;
+        async function refreshPreview(resetZoom = false) {
+          if (!source.bitmap) return;
           const token = previewGuard.issue();
-          const blob = await encodeImage(state.width, state.height, isLossy() ? state.quality : undefined);
-          if (!blob || !previewGuard.check(token)) return;
-          commitBlob(blob);
+          const blob = await encodeAt(output.w, output.h, isLossy() ? output.quality : undefined);
+          if (!previewGuard.check(token)) return;
+          if (!blob) {
+            showToast("无法生成该尺寸的预览，请降低分辨率后重试。");
+            return;
+          }
+          commitBlob(blob, { resetZoom });
         }
         const schedulePreview = debounce(refreshPreview, 120);
-        const scheduleTargetFit = debounce(fitToTargetSize, 350);
+        const scheduleTargetFit = debounce(fitToTarget, 350);
         function setQuality(value) {
-          state.quality = clamp(value, 0.01, 1);
-          const percent = Math.round(state.quality * 100);
+          const percent = Math.round(clamp(value, 0.01, 1) * 100);
+          output.quality = percent / 100;
           els.qualityInput.value = String(percent);
           els.qualityValue.textContent = `${percent}%`;
-          renderSlider();
+          renderQualitySlider();
         }
-        function clearTargetInput() {
+        function clearTarget() {
           targetGuard.cancel();
-          state.targetBytes = null;
+          target.bytes = null;
           els.targetInput.value = "";
           setHint(els.targetHint, "");
           renderTargetPlaceholder();
         }
-        function applySize(width, height) {
-          state.width = clamp(Math.round(width), 1, state.origW);
-          state.height = clamp(Math.round(height), 1, state.origH);
-          els.widthInput.value = state.width;
-          els.heightInput.value = state.height;
+        function applyDimensions(w, h) {
+          output.w = clamp(Math.round(w), 1, source.w);
+          output.h = clamp(Math.round(h), 1, source.h);
+          els.widthInput.value = output.w;
+          els.heightInput.value = output.h;
+          if (target.bytes) clearTarget();
+          previewGuard.cancel();
           schedulePreview();
         }
         function setWidth(value) {
-          const width = clamp(Math.round(value), 1, state.origW);
-          applySize(width, (width * state.origH) / state.origW);
+          const w = clamp(Math.round(value), 1, source.w);
+          applyDimensions(w, (w * source.h) / source.w);
         }
         function setHeight(value) {
-          const height = clamp(Math.round(value), 1, state.origH);
-          applySize((height * state.origW) / state.origH, height);
+          const h = clamp(Math.round(value), 1, source.h);
+          applyDimensions((h * source.w) / source.h, h);
         }
         function cycleUnit() {
           const raw = els.targetInput.value.trim();
           const value = Number(raw);
+          const hasValue = raw && Number.isFinite(value) && value > 0;
           const oldFactor = currentUnit().factor;
-          state.unitIndex = (state.unitIndex + 1) % UNITS.length;
-          state.unitManual = true;
+          target.unit = (target.unit + 1) % UNITS.length;
+          target.manual = true;
           renderUnit();
-          if (!raw || !Number.isFinite(value) || value <= 0) return;
-          const bytes = value * oldFactor;
-          els.targetInput.value = formatNumber(bytes / currentUnit().factor);
-          fitToTargetSize();
+          if (hasValue) {
+            els.targetInput.value = formatNumber((value * oldFactor) / currentUnit().factor);
+          }
+          renderTargetPlaceholder();
+          if (hasValue) fitToTarget();
         }
-        async function searchQuality(width, height, targetBytes, token) {
-          let low = 0.01;
-          let high = 1;
-          let best = 0.01;
-          let bestBlob = null;
-          for (let i = 0; i < 6; i += 1) {
-            if (!targetGuard.check(token)) return { quality: best, blob: bestBlob };
-            const mid = (low + high) / 2;
-            const blob = await encodeImage(width, height, mid);
-            if (!blob) break;
-            if (blob.size <= targetBytes) {
-              best = mid;
-              bestBlob = blob;
-              low = mid;
+        async function searchQuality(w, h, bytes, token) {
+          let low = 1;
+          let high = 100;
+          let best = null;
+          while (low <= high) {
+            if (!targetGuard.check(token)) return best;
+            const percent = Math.floor((low + high) / 2);
+            const blob = await encodeAt(w, h, percent / 100);
+            if (!blob) return best;
+            if (blob.size <= bytes) {
+              best = { percent, blob };
+              low = percent + 1;
             } else {
-              high = mid;
+              high = percent - 1;
             }
           }
-          return { quality: best, blob: bestBlob };
+          return best;
         }
-        async function searchResolution(origW, origH, targetBytes, token) {
+        async function searchResolution(baseW, baseH, bytes, token) {
           let low = 0.01;
           let high = 1;
           let best = null;
           for (let i = 0; i < 8; i += 1) {
             if (!targetGuard.check(token)) return best;
             const mid = (low + high) / 2;
-            const w = Math.max(1, Math.round(origW * mid));
-            const h = Math.max(1, Math.round(origH * mid));
-            const blob = await encodeImage(w, h, undefined);
+            const w = Math.max(1, Math.round(baseW * mid));
+            const h = Math.max(1, Math.round(baseH * mid));
+            const blob = await encodeAt(w, h, undefined);
             if (!blob) break;
-            if (blob.size <= targetBytes) {
+            if (blob.size <= bytes) {
               best = { w, h, blob };
               low = mid;
             } else {
@@ -912,92 +1123,95 @@
           }
           return best;
         }
-        async function fitLossyTarget(targetBytes, token) {
-          const width = state.width;
-          const height = state.height;
+        async function fitLossyTarget(bytes, token) {
+          const { w, h } = output;
           setHint(els.targetHint, "正在寻找最佳质量…");
-          const smallest = await encodeImage(width, height, 0.01);
-          if (!smallest || !targetGuard.check(token)) return;
-          if (smallest.size > targetBytes) {
-            setHint(els.targetHint, `当前分辨率下无法达到目标大小，最小输出为 ${formatBytes(smallest.size)}。请降低尺寸后重试。`, "warn");
-            return;
-          }
-          const largest = await encodeImage(width, height, 1);
+          const maxBlob = await encodeAt(w, h, 1);
           if (!targetGuard.check(token)) return;
-          if (largest && largest.size <= targetBytes) {
+          if (maxBlob && maxBlob.size <= bytes) {
             setQuality(1);
-            commitBlob(largest);
-            setHint(els.targetHint, `当前尺寸下最高质量已低于 ${formatBytes(targetBytes)}。`, "ok");
+            commitBlob(maxBlob);
+            setHint(els.targetHint, `当前尺寸下 100% 质量的文件已小于 ${formatBytes(bytes)}。`, "ok");
             return;
           }
-          const result = await searchQuality(width, height, targetBytes, token);
+          const minBlob = await encodeAt(w, h, 0.01);
           if (!targetGuard.check(token)) return;
-          setQuality(result.quality);
-          if (result.blob) {
-            commitBlob(result.blob);
-          } else {
-            await refreshPreview();
-            if (!targetGuard.check(token)) return;
+          if (!minBlob || minBlob.size > bytes) {
+            setHint(els.targetHint, `当前分辨率下无法达到目标大小，最小输出为 ${formatBytes(minBlob ? minBlob.size : 0)}。请降低尺寸后重试。`, "warn");
+            return;
           }
-          setHint(els.targetHint, `质量已设为 ${Math.round(result.quality * 100)}%，以保持在 ${formatBytes(targetBytes)} 以内。`, "ok");
+          const best = await searchQuality(w, h, bytes, token);
+          if (!targetGuard.check(token)) return;
+          if (!best) {
+            setQuality(0.01);
+            commitBlob(minBlob);
+            setHint(els.targetHint, `质量已设为 1%，以保持在 ${formatBytes(bytes)} 以内。`, "ok");
+            return;
+          }
+          setQuality(best.percent / 100);
+          commitBlob(best.blob);
+          setHint(els.targetHint, `质量已设为 ${best.percent}%，以保持在 ${formatBytes(bytes)} 以内。`, "ok");
         }
-        async function fitPngTarget(targetBytes, token) {
-          const origW = state.origW;
-          const origH = state.origH;
-          const minBlob = await encodeImage(1, 1, undefined);
+        async function fitPngTarget(bytes, token) {
+          const { w, h } = output;
+          const minBlob = await encodeAt(1, 1, undefined);
           if (!targetGuard.check(token)) return;
-          if (!minBlob || minBlob.size > targetBytes) {
-            setHint(els.targetHint, `无法压缩到 ${formatBytes(targetBytes)} 以下。`, "warn");
+          if (!minBlob || minBlob.size > bytes) {
+            setHint(els.targetHint, `无法压缩到 ${formatBytes(bytes)} 以下。`, "warn");
             return;
           }
-          const originalBlob = await encodeImage(origW, origH, undefined);
+          const currentBlob = await encodeAt(w, h, undefined);
           if (!targetGuard.check(token)) return;
-          if (originalBlob && originalBlob.size <= targetBytes) {
-            state.width = origW;
-            state.height = origH;
-            els.widthInput.value = String(origW);
-            els.heightInput.value = String(origH);
-            commitBlob(originalBlob);
-            setHint(els.targetHint, "原始尺寸已满足目标大小。", "ok");
+          if (currentBlob && currentBlob.size <= bytes) {
+            commitBlob(currentBlob);
+            setHint(els.targetHint, "当前尺寸已满足目标大小。", "ok");
             return;
           }
-          const best = await searchResolution(origW, origH, targetBytes, token);
+          const best = await searchResolution(w, h, bytes, token);
           if (!targetGuard.check(token)) return;
           if (!best) {
             setHint(els.targetHint, "无法找到合适的分辨率。", "warn");
             return;
           }
-          state.width = best.w;
-          state.height = best.h;
+          output.w = best.w;
+          output.h = best.h;
           els.widthInput.value = String(best.w);
           els.heightInput.value = String(best.h);
           commitBlob(best.blob);
           setHint(els.targetHint, `已调整分辨率为 ${best.w} × ${best.h}，文件大小 ${formatBytes(best.blob.size)}。`, "ok");
         }
-        async function fitToTargetSize() {
+        async function fitToTarget() {
           const raw = els.targetInput.value.trim();
           const value = Number(raw);
           if (!raw || !Number.isFinite(value) || value <= 0) {
-            clearTargetInput();
+            clearTarget();
             return;
           }
           const token = targetGuard.issue();
           const bytes = Math.round(value * currentUnit().factor);
-          state.targetBytes = bytes;
+          target.bytes = bytes;
           if (isLossy()) {
             await fitLossyTarget(bytes, token);
           } else {
             await fitPngTarget(bytes, token);
           }
+          if (targetGuard.check(token) && (!output.blob || output.blobFormat !== output.format || output.blobW !== output.w || output.blobH !== output.h)) {
+            refreshPreview();
+          }
         }
         function updateFormat(format) {
-          state.format = format;
+          output.format = format;
+          schedulePreview.cancel();
+          previewGuard.cancel();
           renderFormat();
-          if (state.targetBytes) {
-            fitToTargetSize();
+          if (target.bytes) {
+            fitToTarget();
           } else {
-            schedulePreview();
+            refreshPreview();
           }
+        }
+        function releaseBitmap(bitmap) {
+          if (bitmap && typeof bitmap.close === "function") bitmap.close();
         }
         async function loadBitmap(file) {
           try {
@@ -1010,6 +1224,11 @@
             }
           }
         }
+        function showEditor() {
+          els.panel.hidden = false;
+          els.dropzone.hidden = true;
+          els.previewViewport.hidden = false;
+        }
         async function handleFile(file) {
           if (!file || !file.type.startsWith("image/")) {
             showToast("请选择一个图片文件。");
@@ -1017,95 +1236,210 @@
           }
           const token = loadGuard.issue();
           const bitmap = await loadBitmap(file);
-          if (!loadGuard.check(token)) return;
+          if (!loadGuard.check(token)) {
+            releaseBitmap(bitmap);
+            return;
+          }
           if (!bitmap || !bitmap.width || !bitmap.height) {
             showToast("无法读取该图片，请尝试其他文件。");
             return;
           }
-          state.source = bitmap;
-          state.origW = bitmap.width;
-          state.origH = bitmap.height;
-          state.width = bitmap.width;
-          state.height = bitmap.height;
-          state.name = file.name.replace(/\.[^.]+$/, "") || "image";
-          state.unitManual = false;
+          schedulePreview.cancel();
+          scheduleTargetFit.cancel();
+          releaseBitmap(source.bitmap);
+          source.bitmap = bitmap;
+          source.w = bitmap.width;
+          source.h = bitmap.height;
+          source.name = file.name.replace(/\.[^.]+$/, "") || "image";
+          output.w = bitmap.width;
+          output.h = bitmap.height;
+          output.quality = DEFAULT_QUALITY;
+          output.blob = null;
+          if (output.url) URL.revokeObjectURL(output.url);
+          output.url = null;
+          target.manual = false;
           els.fileName.textContent = file.name;
           els.fileMeta.textContent = `${bitmap.width} × ${bitmap.height} · ${formatBytes(file.size)}`;
-          els.widthInput.max = String(state.origW);
-          els.heightInput.max = String(state.origH);
-          els.widthInput.value = String(state.width);
-          els.heightInput.value = String(state.height);
-          clearTargetInput();
-          els.panel.hidden = false;
-          els.dropzone.hidden = true;
+          els.widthInput.max = String(source.w);
+          els.heightInput.max = String(source.h);
+          els.widthInput.value = String(output.w);
+          els.heightInput.value = String(output.h);
+          clearTarget();
+          showEditor();
+          els.preview.hidden = true;
           els.downloadBtn.disabled = true;
-          renderFormat();
-          refreshPreview();
+          els.sizeValue.textContent = "—";
+          syncControls();
+          refreshPreview(true);
         }
         function openFilePicker() {
           els.fileInput.value = "";
           els.fileInput.click();
         }
         function download() {
-          if (!state.blob || !state.url) return;
-          const { ext } = FORMATS[state.format];
+          if (!output.blob || !output.url) return;
+          const { ext } = FORMATS[output.blobFormat];
           const link = document.createElement("a");
-          link.href = state.url;
-          link.download = `${state.name}-${state.width}x${state.height}.${ext}`;
+          link.href = output.url;
+          link.download = `${source.name}-${output.blobW}x${output.blobH}.${ext}`;
           document.body.appendChild(link);
           link.click();
           link.remove();
         }
-        function setupDragAndDrop(target, onFile) {
+        function setupDragAndDrop(element, onFile) {
           let depth = 0;
-          target.addEventListener("dragenter", (event) => {
+          element.addEventListener("dragenter", (event) => {
             event.preventDefault();
             depth += 1;
-            target.classList.add("is-dragover");
+            element.classList.add("is-dragover");
           });
-          target.addEventListener("dragover", (event) => event.preventDefault());
-          target.addEventListener("dragleave", () => {
+          element.addEventListener("dragover", (event) => event.preventDefault());
+          element.addEventListener("dragleave", () => {
             depth = Math.max(0, depth - 1);
-            if (depth === 0) target.classList.remove("is-dragover");
+            if (depth === 0) element.classList.remove("is-dragover");
           });
-          target.addEventListener("drop", (event) => {
+          element.addEventListener("drop", (event) => {
             event.preventDefault();
             depth = 0;
-            target.classList.remove("is-dragover");
+            element.classList.remove("is-dragover");
             const file = event.dataTransfer && event.dataTransfer.files && event.dataTransfer.files[0];
             if (file) onFile(file);
           });
         }
-        function onTargetInput() {
-          scheduleTargetFit.cancel();
-          const raw = els.targetInput.value.trim();
-          const value = Number(raw);
-          if (!raw || !Number.isFinite(value) || value <= 0) {
-            state.targetBytes = null;
-            return;
-          }
-          scheduleTargetFit();
-        }
-        function onTargetChange() {
-          const raw = els.targetInput.value.trim();
-          const value = Number(raw);
-          if (!raw || !Number.isFinite(value) || value <= 0) {
-            clearTargetInput();
-            return;
-          }
-          scheduleTargetFit.flush();
-        }
         function onWidthInput() {
           const value = Number(els.widthInput.value);
           if (!Number.isFinite(value) || value < 1) return;
-          if (state.targetBytes) clearTargetInput();
           setWidth(value);
         }
         function onHeightInput() {
           const value = Number(els.heightInput.value);
           if (!Number.isFinite(value) || value < 1) return;
-          if (state.targetBytes) clearTargetInput();
           setHeight(value);
+        }
+        function bindSizeWheel(input, setter) {
+          input.addEventListener(
+            "wheel",
+            (event) => {
+              if (document.activeElement !== input) return;
+              if (event.deltaY === 0) return;
+              event.preventDefault();
+              const current = Number(input.value);
+              if (!Number.isFinite(current)) return;
+              const step = event.shiftKey ? 10 : 1;
+              const dir = event.deltaY < 0 ? 1 : -1;
+              setter(current + dir * step);
+            },
+            { passive: false },
+          );
+        }
+        function bindZoomEvents() {
+          const viewport = els.previewViewport;
+          viewport.addEventListener("pointerdown", (event) => {
+            if (!source.bitmap) return;
+            if (event.pointerType === "mouse" && event.button !== 0) return;
+            event.preventDefault();
+            viewport.focus({ preventScroll: true });
+            viewport.setPointerCapture(event.pointerId);
+            view.pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+            if (view.pointers.size === 1) {
+              view.drag = { x: event.clientX, y: event.clientY };
+              view.pinch = null;
+              viewport.classList.add("is-dragging");
+            } else if (view.pointers.size === 2) {
+              view.drag = null;
+              viewport.classList.remove("is-dragging");
+              const pts = [...view.pointers.values()];
+              view.pinch = {
+                dist: Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y),
+                center: { x: (pts[0].x + pts[1].x) / 2, y: (pts[0].y + pts[1].y) / 2 },
+              };
+            }
+          });
+          viewport.addEventListener("pointermove", (event) => {
+            if (!view.pointers.has(event.pointerId)) return;
+            event.preventDefault();
+            view.pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+            if (view.pointers.size === 1 && view.drag) {
+              const dx = event.clientX - view.drag.x;
+              const dy = event.clientY - view.drag.y;
+              view.drag.x = event.clientX;
+              view.drag.y = event.clientY;
+              panBy(dx, dy);
+            } else if (view.pointers.size === 2 && view.pinch) {
+              const pts = [...view.pointers.values()];
+              const dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+              const center = { x: (pts[0].x + pts[1].x) / 2, y: (pts[0].y + pts[1].y) / 2 };
+              if (view.pinch.dist > 0) {
+                view.x += center.x - view.pinch.center.x;
+                view.y += center.y - view.pinch.center.y;
+                zoomAt(center.x, center.y, view.scale * (dist / view.pinch.dist));
+              }
+              view.pinch = { dist, center };
+            }
+          });
+          const endPointer = (event) => {
+            if (!view.pointers.has(event.pointerId)) return;
+            view.pointers.delete(event.pointerId);
+            if (viewport.hasPointerCapture(event.pointerId)) viewport.releasePointerCapture(event.pointerId);
+            if (view.pointers.size === 0) {
+              view.drag = null;
+              view.pinch = null;
+              viewport.classList.remove("is-dragging");
+            } else if (view.pointers.size === 1) {
+              const remaining = [...view.pointers.values()][0];
+              view.drag = { x: remaining.x, y: remaining.y };
+              view.pinch = null;
+              viewport.classList.add("is-dragging");
+            }
+          };
+          viewport.addEventListener("pointerup", endPointer);
+          viewport.addEventListener("pointercancel", endPointer);
+          viewport.addEventListener(
+            "wheel",
+            (event) => {
+              if (!source.bitmap) return;
+              event.preventDefault();
+              const factor = Math.exp(-event.deltaY * 0.0015);
+              zoomAt(event.clientX, event.clientY, view.scale * factor);
+            },
+            { passive: false },
+          );
+          viewport.addEventListener("keydown", (event) => {
+            if (!source.bitmap) return;
+            const step = event.shiftKey ? 120 : 40;
+            switch (event.key) {
+              case "+":
+              case "=":
+                event.preventDefault();
+                zoomBy(1.2);
+                break;
+              case "-":
+              case "_":
+                event.preventDefault();
+                zoomBy(1 / 1.2);
+                break;
+              case "0":
+                event.preventDefault();
+                fitView();
+                break;
+              case "ArrowLeft":
+                event.preventDefault();
+                panBy(step, 0);
+                break;
+              case "ArrowRight":
+                event.preventDefault();
+                panBy(-step, 0);
+                break;
+              case "ArrowUp":
+                event.preventDefault();
+                panBy(0, step);
+                break;
+              case "ArrowDown":
+                event.preventDefault();
+                panBy(0, -step);
+                break;
+            }
+          });
         }
         function bindEvents() {
           els.dropzone.addEventListener("click", openFilePicker);
@@ -1118,18 +1452,21 @@
           els.widthInput.addEventListener("input", onWidthInput);
           els.heightInput.addEventListener("input", onHeightInput);
           els.widthInput.addEventListener("blur", () => {
-            els.widthInput.value = String(state.width);
+            els.widthInput.value = String(output.w);
           });
           els.heightInput.addEventListener("blur", () => {
-            els.heightInput.value = String(state.height);
+            els.heightInput.value = String(output.h);
           });
+          bindSizeWheel(els.widthInput, setWidth);
+          bindSizeWheel(els.heightInput, setHeight);
           els.qualityInput.addEventListener("input", () => {
             setQuality(Number(els.qualityInput.value) / 100);
-            if (state.targetBytes) clearTargetInput();
+            if (target.bytes) clearTarget();
+            previewGuard.cancel();
             schedulePreview();
           });
-          els.targetInput.addEventListener("input", onTargetInput);
-          els.targetInput.addEventListener("change", onTargetChange);
+          els.targetInput.addEventListener("input", scheduleTargetFit);
+          els.targetInput.addEventListener("change", scheduleTargetFit.flush);
           els.formatGroup.addEventListener("change", (event) => {
             if (event.target.name === "format" && event.target.checked) {
               updateFormat(event.target.value);
@@ -1137,13 +1474,20 @@
           });
           els.downloadBtn.addEventListener("click", download);
           setupDragAndDrop(els.stage, handleFile);
+          window.addEventListener("pageshow", syncControls);
           window.addEventListener("dragover", (event) => event.preventDefault());
           window.addEventListener("drop", (event) => event.preventDefault());
+          bindZoomEvents();
+          if (typeof ResizeObserver !== "undefined") {
+            const observer = new ResizeObserver(handleResize);
+            observer.observe(els.previewViewport);
+          } else {
+            window.addEventListener("resize", handleResize);
+          }
+          watchDpr();
         }
         bindEvents();
-        renderSlider();
-        renderUnit();
-        renderFormat();
+        syncControls();
       })();
     </script>
   </body>
