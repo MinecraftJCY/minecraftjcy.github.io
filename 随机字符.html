@@ -23,8 +23,10 @@
         --r-control: 1.25rem;
         --raise-lg: 10px 10px 20px var(--shade), -10px -10px 20px var(--light);
         --raise: 6px 6px 12px var(--shade), -6px -6px 12px var(--light);
+        --raise-sm: 4px 4px 8px var(--shade), -4px -4px 8px var(--light);
         --press-lg: inset 8px 8px 16px var(--shade), inset -8px -8px 16px var(--light);
         --press: inset 5px 5px 10px var(--shade), inset -5px -5px 10px var(--light);
+        --press-sm: inset 3px 3px 6px var(--shade), inset -3px -3px 6px var(--light);
       }
       @media (prefers-color-scheme: dark) {
         :root {
@@ -181,9 +183,9 @@
         box-shadow: var(--press);
         transform: scale(0.94);
       }
-      .chips {
+      .base-chips {
         display: grid;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
+        grid-template-columns: repeat(3, minmax(0, 1fr));
         gap: 0.875rem;
       }
       .chip,
@@ -235,7 +237,125 @@
       .chip[aria-pressed="true"] .chip-hint {
         color: var(--text-soft);
       }
+      .base-chips .chip {
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 0.25rem;
+        padding: 0.75rem 0.375rem;
+        font-size: 0.875rem;
+        text-align: center;
+      }
+      .base-chips .chip-name {
+        line-height: 1.2;
+      }
+      .base-chips .chip-hint {
+        line-height: 1;
+      }
       .chip.shake {
+        animation: shake 0.3s ease;
+      }
+      .mode-slider {
+        position: relative;
+        flex: none;
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        width: 8.25rem;
+        padding: 0.25rem;
+        border-radius: 999px;
+        background: var(--bg);
+        box-shadow: var(--press-sm);
+        -webkit-tap-highlight-color: transparent;
+      }
+      .mode-thumb {
+        position: absolute;
+        top: 0.25rem;
+        left: 0.25rem;
+        width: calc((100% - 0.5rem) / 3);
+        height: calc(100% - 0.5rem);
+        border-radius: 999px;
+        background: var(--bg);
+        box-shadow: var(--raise-sm);
+        pointer-events: none;
+        transition: transform 0.34s cubic-bezier(0.34, 1.45, 0.52, 1);
+      }
+      .mode-slider[data-mode="partial"] .mode-thumb {
+        transform: translateX(100%);
+      }
+      .mode-slider[data-mode="all"] .mode-thumb {
+        transform: translateX(200%);
+      }
+      .mode-seg {
+        position: relative;
+        z-index: 1;
+        padding: 0.625rem 0;
+        border: none;
+        border-radius: 999px;
+        background: transparent;
+        color: var(--text-mute);
+        font: inherit;
+        font-size: 0.75rem;
+        font-weight: 600;
+        line-height: 1;
+        letter-spacing: 0.02em;
+        cursor: pointer;
+        user-select: none;
+        -webkit-tap-highlight-color: transparent;
+        transition: color 0.25s ease;
+      }
+      .mode-seg:focus {
+        outline: none;
+      }
+      .mode-seg[aria-pressed="true"] {
+        color: var(--text);
+      }
+      .mode-seg.shake {
+        animation: shake 0.3s ease;
+      }
+      @media (hover: hover) {
+        .mode-seg[aria-pressed="false"]:not([aria-disabled="true"]):hover {
+          color: var(--text-soft);
+        }
+      }
+      .symbols {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(2.5rem, 1fr));
+        gap: 0.75rem;
+      }
+      .symbol-chip {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        aspect-ratio: 1;
+        min-width: 0;
+        padding: 0;
+        border: none;
+        border-radius: 0.875rem;
+        background: var(--bg);
+        color: var(--text-soft);
+        font: inherit;
+        font-size: 1.0625rem;
+        font-weight: 600;
+        line-height: 1;
+        cursor: pointer;
+        user-select: none;
+        -webkit-tap-highlight-color: transparent;
+        box-shadow: var(--raise-sm);
+        transition:
+          box-shadow 0.2s ease,
+          color 0.2s ease;
+      }
+      .symbol-chip:focus {
+        outline: none;
+      }
+      .symbol-chip:active {
+        box-shadow: var(--press-sm);
+      }
+      .symbol-chip[aria-pressed="true"] {
+        color: var(--text);
+        box-shadow: var(--press-sm);
+      }
+      .symbol-chip.shake {
         animation: shake 0.3s ease;
       }
       @keyframes shake {
@@ -325,6 +445,16 @@
         .chip {
           font-size: 1rem;
         }
+        .base-chips .chip {
+          padding: 0.9rem 0.5rem;
+          font-size: 0.9375rem;
+        }
+        .mode-seg {
+          font-size: 0.8125rem;
+        }
+        .symbol-chip {
+          font-size: 1.125rem;
+        }
         .output {
           height: 8rem;
         }
@@ -333,8 +463,28 @@
         }
       }
       @media (max-width: 360px) {
-        .chips {
-          grid-template-columns: 1fr;
+        .base-chips {
+          gap: 0.5rem;
+        }
+        .base-chips .chip {
+          padding: 0.65rem 0.25rem;
+          font-size: 0.8125rem;
+        }
+        .base-chips .chip-hint {
+          font-size: 0.75rem;
+        }
+        .mode-slider {
+          width: 7.25rem;
+        }
+        .mode-seg {
+          font-size: 0.6875rem;
+        }
+        .symbols {
+          grid-template-columns: repeat(auto-fill, minmax(2.25rem, 1fr));
+          gap: 0.5rem;
+        }
+        .symbol-chip {
+          font-size: 0.9375rem;
         }
         .actions {
           gap: 0.75rem;
@@ -358,15 +508,19 @@
         <div class="field">
           <div class="field-head">
             <label class="label" for="lengthInput">长度</label>
-            <input class="length-input" id="lengthInput" type="number" min="1" max="512" inputmode="numeric" value="16" aria-label="字符长度" />
+            <input class="length-input" id="lengthInput" type="number" min="1" max="1024" inputmode="numeric" value="16" aria-label="字符长度" />
           </div>
-          <input class="range" id="lengthRange" type="range" min="1" max="512" step="1" value="16" aria-label="字符长度滑块" />
+          <input class="range" id="lengthRange" type="range" min="1" max="1024" step="1" value="16" aria-label="字符长度滑块" />
         </div>
         <div class="field">
           <div class="field-head">
-            <span class="label" id="charsetLabel">字符类型</span>
+            <span class="label" id="charsetLabel">基本字符</span>
           </div>
-          <div class="chips" id="chips" role="group" aria-labelledby="charsetLabel">
+          <div class="base-chips" id="baseChips" role="group" aria-labelledby="charsetLabel">
+            <button class="chip" type="button" data-set="digit" aria-pressed="true">
+              <span class="chip-name">数字</span>
+              <span class="chip-hint">0-9</span>
+            </button>
             <button class="chip" type="button" data-set="lower" aria-pressed="true">
               <span class="chip-name">小写字母</span>
               <span class="chip-hint">a-z</span>
@@ -375,15 +529,19 @@
               <span class="chip-name">大写字母</span>
               <span class="chip-hint">A-Z</span>
             </button>
-            <button class="chip" type="button" data-set="digit" aria-pressed="true">
-              <span class="chip-name">数字</span>
-              <span class="chip-hint">0-9</span>
-            </button>
-            <button class="chip" type="button" data-set="symbol" aria-pressed="false">
-              <span class="chip-name">特殊符号</span>
-              <span class="chip-hint">!@#</span>
-            </button>
           </div>
+        </div>
+        <div class="field">
+          <div class="field-head">
+            <span class="label" id="symbolLabel">特殊字符</span>
+            <div class="mode-slider" id="modeSlider" role="group" aria-label="特殊字符启用范围" data-mode="none">
+              <span class="mode-thumb" aria-hidden="true"></span>
+              <button class="mode-seg" type="button" data-mode="none" aria-pressed="false">禁用</button>
+              <button class="mode-seg" type="button" data-mode="partial" aria-pressed="false" aria-disabled="true">部分</button>
+              <button class="mode-seg" type="button" data-mode="all" aria-pressed="false">全部</button>
+            </div>
+          </div>
+          <div class="symbols" id="symbolChips" role="group" aria-labelledby="symbolLabel"></div>
         </div>
       </section>
       <section class="card">
@@ -403,24 +561,29 @@
           lower: "abcdefghijklmnopqrstuvwxyz",
           upper: "ABCDEFGHIJKLMNOPQRSTUVWXYZ",
           digit: "0123456789",
-          symbol: "!@#$%^&*()-_=+[]{}<>?/",
         };
+        const SYMBOLS = ["`", "~", "!", "@", "#", "$", "%", "^", "&", "*", "(", ")", "-", "_", "=", "+", "[", "]", "{", "}", "\\", "|", ";", ":", "'", '"', ",", ".", "<", ">", "/", "?"];
         const MIN = 1;
-        const MAX = 512;
+        const MAX = 1024;
         const DEFAULT = 16;
         const DEFAULT_SETS = ["lower", "upper", "digit"];
+        const BASE_KEYS = ["lower", "upper", "digit"];
         const UINT32 = 4294967296;
         const el = {
           password: document.getElementById("password"),
           lengthRange: document.getElementById("lengthRange"),
           lengthNumber: document.getElementById("lengthInput"),
-          chips: document.getElementById("chips"),
+          baseChips: document.getElementById("baseChips"),
+          symbolChips: document.getElementById("symbolChips"),
+          modeSlider: document.getElementById("modeSlider"),
+          modeSegs: Array.from(document.querySelectorAll(".mode-seg")),
           regenerate: document.getElementById("regenerateBtn"),
           copy: document.getElementById("copyBtn"),
         };
         const state = {
           length: DEFAULT,
           enabled: new Set(DEFAULT_SETS),
+          symbols: new Set(),
         };
         const buf = new Uint32Array(1);
         function randomInt(max) {
@@ -435,12 +598,17 @@
         function pick(source) {
           return source[randomInt(source.length)];
         }
-        function generate(length) {
+        function buildPools() {
           const pools = [];
-          for (const key of state.enabled) {
-            const pool = CHARSETS[key];
-            if (pool) pools.push(pool);
+          for (const key of BASE_KEYS) {
+            if (state.enabled.has(key)) pools.push(CHARSETS[key]);
           }
+          const activeSymbols = SYMBOLS.filter((symbol) => state.symbols.has(symbol));
+          if (activeSymbols.length) pools.push(activeSymbols.join(""));
+          return pools;
+        }
+        function generate(length) {
+          const pools = buildPools();
           if (!pools.length) return "";
           const combined = pools.join("");
           const chars = [];
@@ -450,9 +618,7 @@
           while (chars.length < length) chars.push(pick(combined));
           for (let i = chars.length - 1; i > 0; i -= 1) {
             const j = randomInt(i + 1);
-            const swap = chars[i];
-            chars[i] = chars[j];
-            chars[j] = swap;
+            [chars[i], chars[j]] = [chars[j], chars[i]];
           }
           return chars.join("");
         }
@@ -471,6 +637,93 @@
           el.lengthRange.value = String(next);
           if (syncNumber) el.lengthNumber.value = String(next);
           render();
+        }
+        function shake(element) {
+          element.classList.remove("shake");
+          void element.offsetWidth;
+          element.classList.add("shake");
+        }
+        function currentMode() {
+          if (state.symbols.size === 0) return "none";
+          if (state.symbols.size === SYMBOLS.length) return "all";
+          return "partial";
+        }
+        function syncMode() {
+          const mode = currentMode();
+          el.modeSlider.dataset.mode = mode;
+          for (const seg of el.modeSegs) {
+            seg.setAttribute("aria-pressed", String(seg.dataset.mode === mode));
+          }
+        }
+        function syncSymbolChips() {
+          for (const chip of el.symbolChips.children) {
+            chip.setAttribute("aria-pressed", String(state.symbols.has(chip.dataset.symbol)));
+          }
+        }
+        function setSymbolMode(mode) {
+          state.symbols.clear();
+          if (mode === "all") {
+            for (const symbol of SYMBOLS) state.symbols.add(symbol);
+          }
+          syncSymbolChips();
+        }
+        function toggleBase(key, chip) {
+          if (state.enabled.has(key)) {
+            if (state.enabled.size === 1 && state.symbols.size === 0) {
+              shake(chip);
+              return false;
+            }
+            state.enabled.delete(key);
+            chip.setAttribute("aria-pressed", "false");
+          } else {
+            state.enabled.add(key);
+            chip.setAttribute("aria-pressed", "true");
+          }
+          return true;
+        }
+        function toggleSymbol(symbol, chip) {
+          if (state.symbols.has(symbol)) {
+            if (state.enabled.size === 0 && state.symbols.size === 1) {
+              shake(chip);
+              return false;
+            }
+            state.symbols.delete(symbol);
+            chip.setAttribute("aria-pressed", "false");
+          } else {
+            state.symbols.add(symbol);
+            chip.setAttribute("aria-pressed", "true");
+          }
+          return true;
+        }
+        function handleModeClick(seg) {
+          const mode = seg.dataset.mode;
+          if (mode === "partial") {
+            shake(seg);
+            return false;
+          }
+          if (mode === "none") {
+            if (state.enabled.size === 0) {
+              shake(seg);
+              return false;
+            }
+            if (state.symbols.size === 0) return false;
+          }
+          if (mode === "all" && state.symbols.size === SYMBOLS.length) return false;
+          setSymbolMode(mode);
+          syncMode();
+          return true;
+        }
+        function handleLengthInput(event) {
+          const raw = event.target.value.trim();
+          if (!raw) return;
+          const parsed = Number.parseInt(raw, 10);
+          if (Number.isNaN(parsed) || parsed < MIN) return;
+          if (parsed > MAX) {
+            el.lengthNumber.value = String(MAX);
+            setLength(MAX, false);
+            return;
+          }
+          setLength(parsed, false);
         }
         async function copy(text) {
           if (navigator.clipboard && window.isSecureContext) {
@@ -502,54 +755,67 @@
             el.copy.classList.remove("is-copied");
           }, 1600);
         }
-        el.regenerate.addEventListener("click", render);
-        el.copy.addEventListener("click", async () => {
-          const text = el.password.textContent;
-          if (text && (await copy(text))) showCopied();
-        });
-        el.lengthRange.addEventListener("input", (event) => {
-          setLength(Number(event.target.value), true);
-        });
-        el.lengthNumber.addEventListener("input", (event) => {
-          const raw = event.target.value.trim();
-          if (!raw) return;
-          const parsed = Number.parseInt(raw, 10);
-          if (Number.isNaN(parsed) || parsed < MIN) return;
-          if (parsed > MAX) {
-            el.lengthNumber.value = String(MAX);
-            setLength(MAX, false);
-            return;
-          }
-          setLength(parsed, false);
-        });
-        el.lengthNumber.addEventListener("blur", () => {
-          el.lengthNumber.value = String(state.length);
-        });
-        el.chips.addEventListener("click", (event) => {
-          const chip = event.target.closest(".chip");
-          if (!chip) return;
-          const key = chip.dataset.set;
-          if (state.enabled.has(key)) {
-            if (state.enabled.size === 1) {
-              chip.classList.remove("shake");
-              void chip.offsetWidth;
-              chip.classList.add("shake");
-              return;
-            }
-            state.enabled.delete(key);
+        function initSymbolChips() {
+          const fragment = document.createDocumentFragment();
+          for (const symbol of SYMBOLS) {
+            const chip = document.createElement("button");
+            chip.className = "symbol-chip";
+            chip.type = "button";
+            chip.dataset.symbol = symbol;
             chip.setAttribute("aria-pressed", "false");
-          } else {
-            state.enabled.add(key);
-            chip.setAttribute("aria-pressed", "true");
+            chip.setAttribute("aria-label", `符号 ${symbol}`);
+            chip.textContent = symbol;
+            fragment.appendChild(chip);
           }
-          render();
-        });
-        el.chips.addEventListener("animationend", (event) => {
+          el.symbolChips.appendChild(fragment);
+        }
+        function handleAnimationEnd(event) {
           if (event.animationName === "shake") {
             event.target.classList.remove("shake");
           }
-        });
-        setLength(DEFAULT, true);
+        }
+        function bindEvents() {
+          el.regenerate.addEventListener("click", render);
+          el.copy.addEventListener("click", async () => {
+            const text = el.password.textContent;
+            if (text && (await copy(text))) showCopied();
+          });
+          el.lengthRange.addEventListener("input", (event) => {
+            setLength(Number(event.target.value), true);
+          });
+          el.lengthNumber.addEventListener("input", handleLengthInput);
+          el.lengthNumber.addEventListener("blur", () => {
+            el.lengthNumber.value = String(state.length);
+          });
+          el.baseChips.addEventListener("click", (event) => {
+            const chip = event.target.closest(".chip");
+            if (!chip) return;
+            if (toggleBase(chip.dataset.set, chip)) render();
+          });
+          el.modeSlider.addEventListener("click", (event) => {
+            const seg = event.target.closest(".mode-seg");
+            if (!seg) return;
+            if (handleModeClick(seg)) render();
+          });
+          el.symbolChips.addEventListener("click", (event) => {
+            const chip = event.target.closest(".symbol-chip");
+            if (!chip) return;
+            if (toggleSymbol(chip.dataset.symbol, chip)) {
+              syncMode();
+              render();
+            }
+          });
+          for (const container of [el.baseChips, el.symbolChips, el.modeSlider]) {
+            container.addEventListener("animationend", handleAnimationEnd);
+          }
+        }
+        function init() {
+          initSymbolChips();
+          bindEvents();
+          syncMode();
+          setLength(DEFAULT, true);
+        }
+        init();
       })();
     </script>
   </body>
