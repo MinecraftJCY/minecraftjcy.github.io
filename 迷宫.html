@@ -390,46 +390,46 @@
         dark: {
           bg: 0x020306,
           fog: 0x020306,
-          fogD: 0.072,
+          fogD: 0.046,
           torch: 0xffb060,
-          torchI: 26,
+          torchI: 24,
           amb: 0x0e1626,
-          ambI: 0.95,
+          ambI: 1.05,
           hemiSky: 0x1e2836,
           hemiGround: 0x0a0806,
-          hemiI: 0.38,
+          hemiI: 0.42,
         },
         light: {
           bg: 0x040302,
           fog: 0x040302,
-          fogD: 0.072,
+          fogD: 0.046,
           torch: 0xffa850,
-          torchI: 26,
+          torchI: 24,
           amb: 0x120c08,
-          ambI: 0.95,
+          ambI: 1.05,
           hemiSky: 0x241c12,
           hemiGround: 0x0a0705,
-          hemiI: 0.32,
+          hemiI: 0.36,
         },
       };
       const WALL_H = 2.8;
-      const WALL_W = 0.7;
+      const WALL_W = 1.0;
       const WALL_HALF = WALL_W * 0.5;
       const EYE_H = 1.62;
       const SPEED = 2.45;
       const PLAYER_R = 0.27;
       const PITCH_LIMIT = Math.PI * 0.47;
-      const TEX_S = 512;
+      const TEX_S = coarse ? 256 : 512;
       const renderer = new THREE.WebGLRenderer({
         canvas,
-        antialias: true,
+        antialias: !coarse,
         powerPreference: "high-performance",
       });
       renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, coarse ? 1.5 : 2));
       renderer.shadowMap.enabled = true;
-      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      renderer.shadowMap.type = coarse ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;
       renderer.toneMapping = THREE.ACESFilmicToneMapping;
-      renderer.toneMappingExposure = 1.05;
+      renderer.toneMappingExposure = 1.0;
       const maxAniso = renderer.capabilities.getMaxAnisotropy();
       function hash(x, y, s) {
         let h = Math.imul(x | 0, 374761393) + Math.imul(y | 0, 668265263) + Math.imul(s | 0, 1442695041);
@@ -546,6 +546,7 @@
         const map = new THREE.CanvasTexture(c);
         map.wrapS = map.wrapT = THREE.RepeatWrapping;
         map.anisotropy = maxAniso;
+        map.colorSpace = THREE.SRGBColorSpace;
         const normalMap = heightToNormal(height, S, 4.5);
         return { map, normalMap };
       }
@@ -597,6 +598,7 @@
         const map = new THREE.CanvasTexture(c);
         map.wrapS = map.wrapT = THREE.RepeatWrapping;
         map.anisotropy = maxAniso;
+        map.colorSpace = THREE.SRGBColorSpace;
         const normalMap = heightToNormal(height, S, 3.2);
         return { map, normalMap };
       }
@@ -628,6 +630,7 @@
         const map = new THREE.CanvasTexture(c);
         map.wrapS = map.wrapT = THREE.RepeatWrapping;
         map.anisotropy = maxAniso;
+        map.colorSpace = THREE.SRGBColorSpace;
         const normalMap = heightToNormal(height, S, 5.5);
         return { map, normalMap };
       }
@@ -645,6 +648,7 @@
         g.fillRect(0, 0, S, S);
         const tex = new THREE.CanvasTexture(c);
         tex.anisotropy = maxAniso;
+        tex.colorSpace = THREE.SRGBColorSpace;
         return tex;
       }
       function makeDustTexture() {
@@ -658,7 +662,9 @@
         grad.addColorStop(1, "rgba(255,220,180,0)");
         g.fillStyle = grad;
         g.fillRect(0, 0, S, S);
-        return new THREE.CanvasTexture(c);
+        const tex = new THREE.CanvasTexture(c);
+        tex.colorSpace = THREE.SRGBColorSpace;
+        return tex;
       }
       const glowTex = makeGlowTexture();
       const dustTex = makeDustTexture();
@@ -666,23 +672,23 @@
       const camera = new THREE.PerspectiveCamera(74, 1, 0.05, 60);
       camera.rotation.order = "YXZ";
       scene.add(camera);
-      const ambient = new THREE.AmbientLight(0x0e1626, 0.95);
+      const ambient = new THREE.AmbientLight(0x0e1626, 1.05);
       scene.add(ambient);
-      const hemi = new THREE.HemisphereLight(0x1e2836, 0x0a0806, 0.38);
+      const hemi = new THREE.HemisphereLight(0x1e2836, 0x0a0806, 0.42);
       scene.add(hemi);
-      const torch = new THREE.SpotLight(0xffb060, 26, 16, 0.55, 0.85, 1.45);
+      const torch = new THREE.SpotLight(0xffb060, 24, 26, 0.55, 0.85, 1.1);
       torch.castShadow = true;
       torch.shadow.mapSize.width = coarse ? 512 : 1024;
       torch.shadow.mapSize.height = coarse ? 512 : 1024;
       torch.shadow.camera.near = 0.3;
-      torch.shadow.camera.far = 16;
-      torch.shadow.bias = -0.002;
-      torch.shadow.normalBias = 0.025;
+      torch.shadow.camera.far = 26;
+      torch.shadow.bias = -0.0015;
+      torch.shadow.normalBias = 0.03;
       torch.position.set(0.22, -0.16, -0.05);
       torch.target.position.set(0, -0.02, -1);
       camera.add(torch);
       camera.add(torch.target);
-      const fillLight = new THREE.PointLight(0x8a94a8, 0.18, 4.5, 2);
+      const fillLight = new THREE.PointLight(0x8a94a8, 0.2, 6, 2);
       fillLight.position.set(0, 0.05, 0.1);
       camera.add(fillLight);
       const wallMaterial = new THREE.MeshStandardMaterial({
@@ -703,6 +709,7 @@
           #endif`,
         );
       };
+      wallMaterial.customProgramCacheKey = () => "wall";
       const floorMaterial = new THREE.MeshStandardMaterial({
         roughness: 0.82,
         metalness: 0.02,
@@ -746,9 +753,13 @@
         ceilMaterial.normalScale = new THREE.Vector2(1.6, 1.6);
         ceilMaterial.needsUpdate = true;
       }
-      const composer = new EffectComposer(renderer);
+      const composerTarget = new THREE.WebGLRenderTarget(1, 1, {
+        type: THREE.HalfFloatType,
+        samples: coarse ? 0 : 4,
+      });
+      const composer = new EffectComposer(renderer, composerTarget);
       composer.addPass(new RenderPass(scene, camera));
-      const bloomPass = new UnrealBloomPass(new THREE.Vector2(window.innerWidth, window.innerHeight), 0.55, 0.6, 0.75);
+      const bloomPass = new UnrealBloomPass(new THREE.Vector2(window.innerWidth, window.innerHeight), coarse ? 0.38 : 0.55, 0.6, 0.75);
       composer.addPass(bloomPass);
       const VignetteShader = {
         uniforms: {
@@ -783,7 +794,7 @@
             float vig = smoothstep(0.95, 0.22, d);
             col *= mix(0.04, 1.0, vig);
             float g = rand(floor(uv * uRes) + uTime);
-            col += (g - 0.5) * 0.05;
+            col += (g - 0.5) * 0.045;
             gl_FragColor = vec4(col, 1.0);
           }
         `,
@@ -837,6 +848,9 @@
             if (o.geometry) o.geometry.dispose();
             if (o.isSprite && o.material) o.material.dispose();
             if (o.isPoints && o.material) o.material.dispose();
+            if (o.isMesh && o.material && o.material !== wallMaterial && o.material !== floorMaterial && o.material !== ceilMaterial) {
+              o.material.dispose();
+            }
           });
         }
         worldGroup = new THREE.Group();
@@ -1056,7 +1070,7 @@
         core.position.set(ex, 1.15, ez);
         worldGroup.add(core);
         const dustGeo = new THREE.BufferGeometry();
-        const dustN = coarse ? 600 : 1400;
+        const dustN = Math.min(coarse ? 900 : 2200, Math.round(mazeW * mazeH * (coarse ? 1.2 : 2.4)));
         const dustPos = new Float32Array(dustN * 3);
         const dustSeed = new Float32Array(dustN);
         for (let i = 0; i < dustN; i++) {
@@ -1073,14 +1087,12 @@
             uSize: { value: coarse ? 22 : 26 },
             uTex: { value: dustTex },
             uPR: { value: renderer.getPixelRatio() },
-            uCam: { value: new THREE.Vector3() },
           },
           vertexShader: `
             attribute float aSeed;
             uniform float uTime;
             uniform float uSize;
             uniform float uPR;
-            uniform vec3 uCam;
             varying float vFade;
             void main() {
               vec3 p = position;
@@ -1207,8 +1219,9 @@
         dragLastX = e.clientX;
         dragLastY = e.clientY;
         dragMoved += Math.abs(dx) + Math.abs(dy);
-        yaw -= dx * 0.0045;
-        pitch -= dy * 0.0038;
+        const sens = e.pointerType === "touch" ? 0.006 : 0.0045;
+        yaw -= dx * sens;
+        pitch -= dy * (sens * 0.85);
         pitch = Math.max(-PITCH_LIMIT, Math.min(PITCH_LIMIT, pitch));
       });
       canvas.addEventListener("pointerup", (e) => {
@@ -1268,7 +1281,7 @@
         lfo.type = "sine";
         lfo.frequency.value = 0.07;
         const lfoGain = audioCtx.createGain();
-        lfoGain.gain.value = 0.35;
+        lfoGain.gain.value = 0.1;
         lfo.connect(lfoGain).connect(master.gain);
         osc1.start();
         osc2.start();
@@ -1298,6 +1311,23 @@
         g.gain.value = 0.16;
         src.connect(bp).connect(g).connect(audioCtx.destination);
         src.start(t);
+      }
+      function winChime() {
+        if (!audioCtx) return;
+        const t = audioCtx.currentTime;
+        const notes = [523.25, 659.25, 783.99, 1046.5];
+        notes.forEach((f, i) => {
+          const o = audioCtx.createOscillator();
+          o.type = "sine";
+          o.frequency.value = f;
+          const g = audioCtx.createGain();
+          g.gain.setValueAtTime(0, t + i * 0.12);
+          g.gain.linearRampToValueAtTime(0.12, t + i * 0.12 + 0.02);
+          g.gain.exponentialRampToValueAtTime(0.001, t + i * 0.12 + 0.9);
+          o.connect(g).connect(audioCtx.destination);
+          o.start(t + i * 0.12);
+          o.stop(t + i * 0.12 + 1.0);
+        });
       }
       function update(dt, ts) {
         let mf = 0;
@@ -1374,7 +1404,6 @@
       }
       function startGame(size) {
         mazeSize = size;
-        regenerateTextures();
         buildWorld(size);
         applyTheme();
         startTime = performance.now();
@@ -1384,6 +1413,7 @@
         winScreen.classList.remove("open");
         startScreen.classList.remove("open");
         document.body.classList.add("playing");
+        document.body.classList.remove("locked");
         stickEnd();
         keys.clear();
         dragId = -1;
@@ -1403,6 +1433,7 @@
         if (document.exitPointerLock) document.exitPointerLock();
         stickEnd();
         dragId = -1;
+        winChime();
       }
       function toMenu() {
         mode = "menu";
@@ -1427,7 +1458,7 @@
         }
         const flicker = Math.sin(ts * 9.3) * 0.06 + Math.sin(ts * 21.7 + 1.3) * 0.035 + Math.sin(ts * 2.4) * 0.08 + Math.sin(ts * 37.1 + 0.7) * 0.02;
         torch.intensity = THEMES[themeKey].torchI * (0.88 + flicker);
-        fillLight.intensity = 0.16 + flicker * 0.06;
+        fillLight.intensity = 0.18 + flicker * 0.06;
         if (exitSprite) {
           const pulse = 1 + Math.sin(ts * 2.1) * 0.12;
           exitSprite.scale.set(3.6 * pulse, 3.6 * pulse, 1);
@@ -1438,7 +1469,6 @@
         }
         if (dustPoints) {
           dustPoints.material.uniforms.uTime.value = ts;
-          dustPoints.material.uniforms.uCam.value.copy(camera.position);
         }
         vignettePass.uniforms.uTime.value = ts;
         composer.render();
@@ -1449,6 +1479,7 @@
         const pr = Math.min(window.devicePixelRatio || 1, coarse ? 1.5 : 2);
         renderer.setPixelRatio(pr);
         renderer.setSize(w, h, false);
+        composer.setPixelRatio(pr);
         composer.setSize(w, h);
         camera.aspect = w / h;
         camera.updateProjectionMatrix();
@@ -1456,13 +1487,21 @@
         if (dustPoints) dustPoints.material.uniforms.uPR.value = pr;
       }
       window.addEventListener("resize", onResize);
-      window.addEventListener("orientationchange", onResize);
+      window.addEventListener("orientationchange", () => setTimeout(onResize, 120));
       darkQuery.addEventListener("change", (e) => {
         themeKey = e.matches ? "dark" : "light";
         applyTheme();
       });
       coarseQuery.addEventListener("change", (e) => {
         coarse = e.matches;
+        renderer.shadowMap.type = coarse ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;
+        torch.shadow.mapSize.width = coarse ? 512 : 1024;
+        torch.shadow.mapSize.height = coarse ? 512 : 1024;
+        if (torch.shadow.map) {
+          torch.shadow.map.dispose();
+          torch.shadow.map = null;
+        }
+        onResize();
       });
       sizeRange.addEventListener("input", () => {
         const v = Number(sizeRange.value);
