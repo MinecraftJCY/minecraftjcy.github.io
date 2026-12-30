@@ -13,30 +13,41 @@
       }
       :root {
         color-scheme: light;
-        --paper: #f6f5f1;
+        --desk: #e7e3d9;
+        --paper: #fbfaf6;
+        --sheen: rgba(255, 255, 255, 0.52);
         --ink: #1c1b19;
-        --rule: rgba(28, 27, 25, 0.16);
-        --muted: rgba(28, 27, 25, 0.44);
-        --faint: rgba(28, 27, 25, 0.2);
+        --rule: rgba(28, 27, 25, 0.14);
+        --margin-rule: rgba(180, 54, 42, 0.24);
+        --edge: rgba(28, 27, 25, 0.18);
+        --muted: rgba(28, 27, 25, 0.46);
+        --faint: rgba(28, 27, 25, 0.18);
         --accent: #b4362a;
         --select-bg: #cdd6e0;
+        --shadow: rgba(0, 0, 0, 0.22);
         --fs: 1.15rem;
         --lh: 2.15rem;
         --baseline: 0.35;
         --gap: 3px;
         --line-y: calc(var(--lh) / 2 + var(--fs) * var(--baseline) + var(--gap));
-        --pad-x: clamp(1.1rem, 4vw, 1.75rem);
+        --pad-left: clamp(2.7rem, 7vw, 4.1rem);
+        --pad-right: clamp(1.15rem, 4vw, 2.1rem);
       }
       @media (prefers-color-scheme: dark) {
         :root {
           color-scheme: dark;
-          --paper: #131315;
+          --desk: #0c0c0e;
+          --paper: #171719;
+          --sheen: rgba(255, 255, 255, 0.035);
           --ink: #eae7e0;
           --rule: rgba(234, 231, 224, 0.13);
-          --muted: rgba(234, 231, 224, 0.46);
+          --margin-rule: rgba(226, 91, 75, 0.24);
+          --edge: rgba(234, 231, 224, 0.14);
+          --muted: rgba(234, 231, 224, 0.48);
           --faint: rgba(234, 231, 224, 0.2);
           --accent: #e25b4b;
           --select-bg: #3b4550;
+          --shadow: rgba(0, 0, 0, 0.6);
         }
       }
       html {
@@ -44,11 +55,13 @@
       }
       body {
         margin: 0;
-        min-height: 100vh;
-        min-height: 100dvh;
+        height: 100vh;
+        height: 100dvh;
         display: flex;
-        padding: clamp(28px, 6vw, 64px) clamp(16px, 5vw, 48px);
-        background: var(--paper);
+        justify-content: center;
+        align-items: stretch;
+        padding: clamp(10px, 2vh, 24px) clamp(12px, 3vw, 36px);
+        background: var(--desk);
         color: var(--ink);
         transition:
           background-color 0.45s ease,
@@ -58,28 +71,50 @@
         background: var(--select-bg);
         color: var(--ink);
       }
-      .sheet {
+      .paper {
         width: 100%;
-        max-width: 780px;
-        margin: auto;
+        max-width: 820px;
+        min-height: 0;
+        align-self: stretch;
         display: flex;
         flex-direction: column;
-        gap: clamp(1.75rem, 4vw, 2.75rem);
+        background: linear-gradient(180deg, var(--sheen), transparent 20%), var(--paper);
+        border: 1px solid var(--edge);
+        border-radius: 2px;
+        box-shadow:
+          0 1px 0 var(--sheen) inset,
+          0 2px 4px rgba(0, 0, 0, 0.06),
+          0 34px 80px -42px var(--shadow);
+        transition:
+          background-color 0.45s ease,
+          border-color 0.45s ease,
+          box-shadow 0.45s ease;
       }
-      .head {
+      .paper-head {
         display: flex;
         align-items: baseline;
         justify-content: space-between;
         gap: 1.25rem;
         flex-wrap: wrap;
-        padding: 0 var(--pad-x);
+        padding: clamp(1.05rem, 3vw, 1.45rem) var(--pad-right) clamp(0.9rem, 2.4vw, 1.1rem) var(--pad-left);
+        border-bottom: 1px solid var(--rule);
       }
       .title {
         margin: 0;
-        font-size: 0.92rem;
+        display: flex;
+        align-items: center;
+        font-size: 0.9rem;
         font-weight: 500;
         letter-spacing: 0.26em;
         white-space: nowrap;
+      }
+      .title::before {
+        content: "";
+        width: 0.5rem;
+        height: 0.5rem;
+        margin-right: 0.75rem;
+        flex: none;
+        background: var(--accent);
       }
       .meta {
         display: flex;
@@ -121,51 +156,64 @@
         outline: 1px solid var(--accent);
         outline-offset: 3px;
       }
+      .paper-body {
+        position: relative;
+        flex: 1;
+        min-height: 0;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        scrollbar-width: thin;
+        scrollbar-color: var(--faint) transparent;
+      }
+      .paper-body::-webkit-scrollbar {
+        width: 6px;
+      }
+      .paper-body::-webkit-scrollbar-track {
+        background: transparent;
+      }
+      .paper-body::-webkit-scrollbar-thumb {
+        background: var(--faint);
+      }
+      .page {
+        min-height: 100%;
+        background-color: transparent;
+        background-image: linear-gradient(to bottom, transparent var(--line-y), var(--rule) var(--line-y), var(--rule) calc(var(--line-y) + 1px), transparent calc(var(--line-y) + 1px)), linear-gradient(to right, transparent calc(var(--pad-left) - 0.72rem), var(--margin-rule) calc(var(--pad-left) - 0.72rem), var(--margin-rule) calc(var(--pad-left) - 0.72rem + 1px), transparent calc(var(--pad-left) - 0.72rem + 1px));
+        background-size:
+          calc(100% - var(--pad-left) - var(--pad-right)) var(--lh),
+          100% 100%;
+        background-position:
+          var(--pad-left) 0,
+          0 0;
+        background-repeat: repeat-y, no-repeat;
+      }
       .input {
         display: block;
         width: 100%;
-        min-height: calc(var(--lh) * 6);
-        max-height: 58vh;
-        padding: var(--lh) var(--pad-x) 0;
+        padding: 0 var(--pad-right) 0 var(--pad-left);
         border: 0;
         border-radius: 0;
-        background-color: transparent;
-        background-image: linear-gradient(to bottom, transparent var(--line-y), var(--rule) var(--line-y), var(--rule) calc(var(--line-y) + 1px), transparent calc(var(--line-y) + 1px));
-        background-size: calc(100% - 2 * var(--pad-x)) var(--lh);
-        background-position: var(--pad-x) 0;
-        background-repeat: repeat-y;
-        background-origin: padding-box;
-        background-attachment: local;
+        background: transparent;
         color: inherit;
         font: inherit;
         font-size: var(--fs);
         line-height: var(--lh);
         resize: none;
-        overflow-y: auto;
+        overflow: hidden;
         outline: none;
         caret-color: var(--ink);
-        scrollbar-width: thin;
-        scrollbar-color: var(--faint) transparent;
         transition: color 0.45s ease;
       }
       .input::placeholder {
         color: var(--faint);
         transition: color 0.45s ease;
       }
-      .input::-webkit-scrollbar {
-        width: 5px;
-      }
-      .input::-webkit-scrollbar-track {
-        background: transparent;
-      }
-      .input::-webkit-scrollbar-thumb {
-        background: var(--faint);
-      }
       .stats {
         display: grid;
         grid-template-columns: repeat(4, minmax(0, 1fr));
         gap: 1rem;
-        padding: 0 var(--pad-x);
+        padding: 1rem var(--pad-right) 1.15rem var(--pad-left);
+        border-top: 1px solid var(--rule);
+        background: linear-gradient(180deg, transparent, var(--sheen));
       }
       .stat {
         display: flex;
@@ -214,16 +262,50 @@
         opacity: 1;
         transform: translate(-50%, 0);
       }
-      @media (max-width: 380px) {
-        .label {
-          font-size: 0.68rem;
-          letter-spacing: 0.1em;
+      .mirror {
+        position: fixed;
+        left: -9999px;
+        top: 0;
+        visibility: hidden;
+        pointer-events: none;
+        white-space: pre-wrap;
+        overflow-wrap: break-word;
+      }
+      @media (max-width: 640px), (max-height: 620px) {
+        body {
+          padding: 8px;
         }
-        .value {
-          font-size: 1.25rem;
+      }
+      @media (max-width: 420px) {
+        :root {
+          --fs: 1.05rem;
+          --lh: 2rem;
+          --pad-left: 2.15rem;
+          --pad-right: 1rem;
+        }
+        .paper-head {
+          gap: 0.75rem;
+          padding-top: 1rem;
+        }
+        .title {
+          font-size: 0.78rem;
+          letter-spacing: 0.2em;
+        }
+        .total,
+        .clear {
+          font-size: 0.76rem;
         }
         .stats {
           gap: 0.5rem;
+          padding-top: 0.85rem;
+          padding-bottom: 0.95rem;
+        }
+        .label {
+          font-size: 0.66rem;
+          letter-spacing: 0.1em;
+        }
+        .value {
+          font-size: 1.3rem;
         }
       }
       @media (prefers-reduced-motion: reduce) {
@@ -237,16 +319,20 @@
     </style>
   </head>
   <body>
-    <main class="sheet">
-      <header class="head">
+    <main class="paper">
+      <header class="paper-head">
         <h1 class="title">字符统计</h1>
         <div class="meta">
           <span class="total" id="total">共 0 字符</span>
           <button class="clear" id="clear" type="button">清空</button>
         </div>
       </header>
-      <textarea class="input" id="input" placeholder="在此输入或粘贴文本…" spellcheck="false" aria-label="文本输入"></textarea>
-      <div class="stats">
+      <div class="paper-body" id="paperBody">
+        <div class="page" id="page">
+          <textarea class="input" id="input" placeholder="在此输入或粘贴文本…" spellcheck="false" aria-label="文本输入"></textarea>
+        </div>
+      </div>
+      <footer class="stats">
         <div class="stat">
           <span class="label">汉字</span>
           <span class="value" id="c-han">0</span>
@@ -263,63 +349,116 @@
           <span class="label">其他</span>
           <span class="value" id="c-other">0</span>
         </div>
-      </div>
+      </footer>
     </main>
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
     <script>
       (function () {
-        const input = document.getElementById("input");
-        const totalEl = document.getElementById("total");
-        const clearBtn = document.getElementById("clear");
-        const toastEl = document.getElementById("toast");
-        const hanEl = document.getElementById("c-han");
-        const alphaEl = document.getElementById("c-alpha");
-        const digitEl = document.getElementById("c-digit");
-        const otherEl = document.getElementById("c-other");
-        const HAN = /\p{Script=Han}/gu;
-        const ALPHA = /[A-Za-z]/g;
-        const DIGIT = /[0-9]/g;
-        const count = (text, re) => (text.match(re) || []).length;
-        const fit = () => {
-          input.style.height = "auto";
-          input.style.height = input.scrollHeight + "px";
+        const els = {
+          input: document.getElementById("input"),
+          paperBody: document.getElementById("paperBody"),
+          page: document.getElementById("page"),
+          total: document.getElementById("total"),
+          clear: document.getElementById("clear"),
+          toast: document.getElementById("toast"),
+          han: document.getElementById("c-han"),
+          alpha: document.getElementById("c-alpha"),
+          digit: document.getElementById("c-digit"),
+          other: document.getElementById("c-other"),
         };
-        const update = () => {
-          const text = input.value;
+        const PATTERNS = {
+          han: /\p{Script=Han}/gu,
+          alpha: /[A-Za-z]/g,
+          digit: /[0-9]/g,
+        };
+        const countMatches = (text, re) => (text.match(re) || []).length;
+        const mirror = document.createElement("div");
+        mirror.className = "mirror";
+        mirror.setAttribute("aria-hidden", "true");
+        document.body.appendChild(mirror);
+        const fit = () => {
+          els.input.style.height = "auto";
+          const contentHeight = els.input.scrollHeight;
+          const viewportHeight = els.paperBody.clientHeight;
+          els.input.style.height = Math.max(contentHeight, viewportHeight) + "px";
+        };
+        const updateStats = () => {
+          const text = els.input.value;
           const chars = Array.from(text).length;
-          const han = count(text, HAN);
-          const alpha = count(text, ALPHA);
-          const digit = count(text, DIGIT);
+          const han = countMatches(text, PATTERNS.han);
+          const alpha = countMatches(text, PATTERNS.alpha);
+          const digit = countMatches(text, PATTERNS.digit);
           const other = Math.max(chars - han - alpha - digit, 0);
-          hanEl.textContent = han;
-          alphaEl.textContent = alpha;
-          digitEl.textContent = digit;
-          otherEl.textContent = other;
-          totalEl.textContent = "共 " + chars + " 字符";
+          els.han.textContent = han;
+          els.alpha.textContent = alpha;
+          els.digit.textContent = digit;
+          els.other.textContent = other;
+          els.total.textContent = "共 " + chars + " 字符";
+        };
+        const syncMirrorStyle = () => {
+          const cs = getComputedStyle(els.input);
+          const props = ["fontSize", "fontWeight", "fontStyle", "lineHeight", "letterSpacing", "paddingTop", "paddingRight", "paddingLeft"];
+          props.forEach((p) => (mirror.style[p] = cs[p]));
+          mirror.style.width = els.input.clientWidth + "px";
+          mirror.style.boxSizing = "border-box";
+          mirror.style.whiteSpace = "pre-wrap";
+          mirror.style.overflowWrap = "break-word";
+        };
+        const scrollCaretIntoView = () => {
+          if (document.activeElement !== els.input) return;
+          const pos = els.input.selectionStart;
+          if (pos == null) return;
+          syncMirrorStyle();
+          mirror.textContent = els.input.value.slice(0, pos) + "\u200b";
+          const lineHeight = parseFloat(getComputedStyle(els.input).lineHeight) || 0;
+          const caretBottom = els.input.offsetTop + mirror.scrollHeight;
+          const caretTop = caretBottom - lineHeight;
+          const body = els.paperBody;
+          const viewTop = body.scrollTop;
+          const viewBottom = viewTop + body.clientHeight;
+          if (caretBottom > viewBottom - 16) {
+            body.scrollTop = caretBottom - body.clientHeight + 32;
+          } else if (caretTop < viewTop + 16) {
+            body.scrollTop = Math.max(caretTop - 24, 0);
+          }
         };
         const refresh = () => {
           fit();
-          update();
+          updateStats();
         };
         let toastTimer;
-        const toast = (msg) => {
-          toastEl.textContent = msg;
-          toastEl.classList.add("show");
+        const showToast = (msg) => {
+          els.toast.textContent = msg;
+          els.toast.classList.add("show");
           clearTimeout(toastTimer);
-          toastTimer = setTimeout(() => toastEl.classList.remove("show"), 1600);
+          toastTimer = setTimeout(() => els.toast.classList.remove("show"), 1600);
         };
-        input.addEventListener("input", refresh);
-        clearBtn.addEventListener("click", () => {
-          if (!input.value) return;
-          input.value = "";
+        els.input.addEventListener("input", () => {
           refresh();
-          input.focus();
-          toast("已清空");
+          scrollCaretIntoView();
         });
-        let raf;
+        els.input.addEventListener("keyup", scrollCaretIntoView);
+        els.input.addEventListener("click", scrollCaretIntoView);
+        els.clear.addEventListener("click", () => {
+          if (!els.input.value) return;
+          els.input.value = "";
+          refresh();
+          els.paperBody.scrollTop = 0;
+          els.input.focus();
+          showToast("已清空");
+        });
+        els.paperBody.addEventListener("click", (e) => {
+          if (e.target === els.paperBody || e.target === els.page) {
+            els.input.focus();
+          }
+        });
+        let resizeRaf;
         window.addEventListener("resize", () => {
-          cancelAnimationFrame(raf);
-          raf = requestAnimationFrame(fit);
+          cancelAnimationFrame(resizeRaf);
+          resizeRaf = requestAnimationFrame(() => {
+            refresh();
+            scrollCaretIntoView();
+          });
         });
         refresh();
       })();
