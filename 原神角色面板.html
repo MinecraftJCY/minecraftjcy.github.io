@@ -1,0 +1,3470 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>原神角色面板</title>
+    <style id="app-style">
+      :root {
+        color-scheme: light dark;
+        --page-bg: #f6f8fa;
+        --surface: #ffffff;
+        --surface-subtle: #f6f8fa;
+        --surface-hover: #eff2f5;
+        --surface-active: #e7ebef;
+        --fg-default: #1f2328;
+        --fg-muted: #59636e;
+        --fg-subtle: #6e7781;
+        --fg-accent: #0969da;
+        --fg-success: #1a7f37;
+        --fg-danger: #d1242f;
+        --fg-attention: #9a6700;
+        --border-default: #d1d9e0;
+        --border-muted: #e6eaef;
+        --border-emphasis: #b7c0ca;
+        --control-border: rgba(31, 35, 40, 0.15);
+        --button-bg: #f6f8fa;
+        --button-bg-hover: #eff2f5;
+        --button-bg-active: #e7ebef;
+        --primary-bg: #1f883d;
+        --primary-bg-hover: #1a7f37;
+        --primary-bg-active: #187733;
+        --primary-border: rgba(31, 35, 40, 0.15);
+        --danger-bg: #cf222e;
+        --danger-bg-hover: #a40e26;
+        --danger-bg-active: #8c0b1f;
+        --danger-border: rgba(209, 36, 47, 0.35);
+        --input-bg: #ffffff;
+        --input-border: #d1d9e0;
+        --accent-muted: rgba(9, 105, 218, 0.1);
+        --accent-muted-hover: rgba(9, 105, 218, 0.16);
+        --success-muted: rgba(26, 127, 55, 0.12);
+        --attention-muted: rgba(154, 103, 0, 0.12);
+        --neutral-muted: rgba(175, 184, 193, 0.2);
+        --tab-selected-border: #fd8c73;
+        --focus-ring: #0969da;
+        --overlay-bg: rgba(31, 35, 40, 0.5);
+        --shadow-small: 0 1px 0 rgba(31, 35, 40, 0.04);
+        --shadow-medium: 0 3px 6px rgba(140, 149, 159, 0.15);
+        --shadow-large: 0 8px 24px rgba(140, 149, 159, 0.2);
+        --toast-bg: #25292e;
+        --toast-fg: #ffffff;
+        --toast-muted: #d1d9e0;
+        --toast-action: #79c0ff;
+        --header-h: 56px;
+        --nav-h: 48px;
+        --label-w: 92px;
+        --control-h: 32px;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --page-bg: #010409;
+          --surface: #0d1117;
+          --surface-subtle: #151b23;
+          --surface-hover: #1c232c;
+          --surface-active: #212830;
+          --fg-default: #f0f6fc;
+          --fg-muted: #9198a1;
+          --fg-subtle: #6e7681;
+          --fg-accent: #4493f8;
+          --fg-success: #3fb950;
+          --fg-danger: #f85149;
+          --fg-attention: #d29922;
+          --border-default: #3d444d;
+          --border-muted: #2a313c;
+          --border-emphasis: #59636e;
+          --control-border: #3d444d;
+          --button-bg: #212830;
+          --button-bg-hover: #262c36;
+          --button-bg-active: #2a313c;
+          --primary-bg: #238636;
+          --primary-bg-hover: #29903b;
+          --primary-bg-active: #2ea043;
+          --primary-border: rgba(240, 246, 252, 0.1);
+          --danger-bg: #da3633;
+          --danger-bg-hover: #b62324;
+          --danger-bg-active: #9e1c1c;
+          --danger-border: rgba(248, 81, 73, 0.4);
+          --input-bg: #0d1117;
+          --input-border: #3d444d;
+          --accent-muted: rgba(68, 147, 248, 0.15);
+          --accent-muted-hover: rgba(68, 147, 248, 0.22);
+          --success-muted: rgba(63, 185, 80, 0.15);
+          --attention-muted: rgba(210, 153, 34, 0.15);
+          --neutral-muted: rgba(110, 118, 129, 0.25);
+          --tab-selected-border: #f78166;
+          --focus-ring: #4493f8;
+          --overlay-bg: rgba(1, 4, 9, 0.72);
+          --shadow-small: 0 1px 0 rgba(1, 4, 9, 0.4);
+          --shadow-medium: 0 3px 6px rgba(1, 4, 9, 0.5);
+          --shadow-large: 0 8px 24px rgba(1, 4, 9, 0.7);
+          --toast-bg: #151b23;
+          --toast-fg: #f0f6fc;
+          --toast-muted: #9198a1;
+          --toast-action: #79c0ff;
+        }
+      }
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+      }
+      html {
+        -webkit-text-size-adjust: 100%;
+        text-size-adjust: 100%;
+        scrollbar-color: var(--border-emphasis) transparent;
+      }
+      body {
+        display: flex;
+        flex-direction: column;
+        margin: 0;
+        min-height: 100vh;
+        min-height: 100dvh;
+        background: var(--page-bg);
+        color: var(--fg-default);
+        font-size: 14px;
+        line-height: 20px;
+        -webkit-font-smoothing: antialiased;
+        -moz-osx-font-smoothing: grayscale;
+      }
+      .app-header,
+      .app-nav {
+        flex: 0 0 auto;
+      }
+      button,
+      input,
+      select {
+        font: inherit;
+        color: inherit;
+      }
+      button {
+        cursor: pointer;
+      }
+      button:disabled {
+        cursor: not-allowed;
+      }
+      h1,
+      h2,
+      h3,
+      p,
+      ul {
+        margin: 0;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      ::selection {
+        background: var(--accent-muted-hover);
+      }
+      :where(button, input, select, [tabindex]):focus-visible {
+        outline: 2px solid var(--focus-ring);
+        outline-offset: 2px;
+      }
+      .container {
+        width: 100%;
+        max-width: 1440px;
+        margin-left: auto;
+        margin-right: auto;
+        padding-left: 24px;
+        padding-right: 24px;
+      }
+      .skip-link {
+        position: fixed;
+        top: 8px;
+        left: 8px;
+        z-index: 100;
+        padding: 8px 12px;
+        border: 1px solid var(--border-default);
+        border-radius: 6px;
+        background: var(--surface);
+        color: var(--fg-accent);
+        box-shadow: var(--shadow-medium);
+        font-weight: 500;
+        text-decoration: none;
+        transform: translateY(-200%);
+      }
+      .skip-link:focus {
+        transform: translateY(0);
+      }
+      .app-header {
+        position: sticky;
+        top: 0;
+        z-index: 40;
+        background: var(--surface);
+        border-bottom: 1px solid var(--border-default);
+      }
+      .header-inner {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        height: var(--header-h);
+      }
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        min-width: 0;
+      }
+      .brand-title {
+        font-size: 16px;
+        line-height: 22px;
+        font-weight: 600;
+        white-space: nowrap;
+      }
+      .header-actions {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin-left: auto;
+        flex: 0 0 auto;
+      }
+      .app-nav {
+        position: sticky;
+        top: var(--header-h);
+        z-index: 30;
+        background: var(--surface);
+        border-bottom: 1px solid var(--border-default);
+      }
+      .app-nav-inner {
+        display: flex;
+        align-items: stretch;
+        gap: 4px;
+        height: var(--nav-h);
+        overflow-x: auto;
+        scrollbar-width: none;
+      }
+      .app-nav-inner::-webkit-scrollbar {
+        display: none;
+      }
+      .nav-tab {
+        position: relative;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        flex: 0 0 auto;
+        min-height: 44px;
+        padding: 0 12px;
+        border: 0;
+        border-radius: 6px 6px 0 0;
+        background: transparent;
+        color: var(--fg-muted);
+        font-size: 14px;
+        line-height: 20px;
+        font-weight: 500;
+        white-space: nowrap;
+        touch-action: manipulation;
+        -webkit-tap-highlight-color: transparent;
+        transition:
+          color 0.12s ease,
+          background-color 0.12s ease;
+      }
+      .nav-tab:focus-visible {
+        outline-offset: -2px;
+      }
+      .nav-tab::after {
+        content: "";
+        position: absolute;
+        left: 8px;
+        right: 8px;
+        bottom: -1px;
+        height: 2px;
+        border-radius: 2px 2px 0 0;
+        background: transparent;
+      }
+      .nav-label-short {
+        display: none;
+      }
+      .nav-tab[aria-selected="true"] {
+        color: var(--fg-default);
+        font-weight: 600;
+      }
+      .nav-tab[aria-selected="true"]::after {
+        background: var(--tab-selected-border);
+      }
+      .nav-tab:active {
+        background: var(--surface-hover);
+      }
+      .main {
+        flex: 1 0 auto;
+        width: 100%;
+        padding-top: 24px;
+        padding-bottom: 48px;
+      }
+      .main:focus {
+        outline: none;
+      }
+      .btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        height: 32px;
+        padding: 0 12px;
+        border: 1px solid var(--control-border);
+        border-radius: 6px;
+        background: var(--button-bg);
+        color: var(--fg-default);
+        box-shadow: var(--shadow-small);
+        font-size: 14px;
+        line-height: 20px;
+        font-weight: 500;
+        white-space: nowrap;
+        text-decoration: none;
+        user-select: none;
+        touch-action: manipulation;
+        -webkit-tap-highlight-color: transparent;
+        transition:
+          background-color 0.12s ease,
+          border-color 0.12s ease,
+          color 0.12s ease,
+          box-shadow 0.12s ease;
+      }
+      .btn:focus-visible {
+        outline-offset: 2px;
+      }
+      .btn:active:not(:disabled) {
+        background: var(--button-bg-active);
+      }
+      .btn:disabled {
+        opacity: 0.55;
+        box-shadow: none;
+      }
+      .btn[aria-disabled="true"] {
+        cursor: default;
+      }
+      .btn.btn-primary {
+        border-color: var(--primary-border);
+        background: var(--primary-bg);
+        color: #ffffff;
+      }
+      .btn.btn-primary:active:not(:disabled) {
+        background: var(--primary-bg-active);
+      }
+      .btn.btn-primary:disabled {
+        opacity: 0.55;
+      }
+      .btn.btn-danger {
+        border-color: var(--danger-border);
+        background: var(--surface);
+        color: var(--fg-danger);
+        box-shadow: none;
+      }
+      .btn.btn-danger:active:not(:disabled) {
+        border-color: var(--danger-bg);
+        background: var(--danger-bg);
+        color: #ffffff;
+      }
+      .btn.btn-danger-solid {
+        border-color: var(--primary-border);
+        background: var(--danger-bg);
+        color: #ffffff;
+      }
+      .btn.btn-danger-solid:active:not(:disabled) {
+        background: var(--danger-bg-active);
+      }
+      .btn-sm {
+        height: 28px;
+        padding: 0 10px;
+        font-size: 12px;
+        line-height: 18px;
+      }
+      .card {
+        background: var(--surface);
+        border: 1px solid var(--border-default);
+        border-radius: 6px;
+        box-shadow: var(--shadow-small);
+      }
+      .card {
+        scroll-margin-top: 120px;
+      }
+      .card-header {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px 12px;
+        padding: 16px;
+        border-bottom: 1px solid var(--border-muted);
+      }
+      .card-heading {
+        min-width: 0;
+      }
+      .card-title {
+        font-size: 16px;
+        line-height: 22px;
+        font-weight: 600;
+      }
+      .card-body {
+        padding: 16px;
+      }
+      .badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        height: 20px;
+        padding: 0 8px;
+        border-radius: 999px;
+        font-size: 12px;
+        line-height: 16px;
+        font-weight: 500;
+        white-space: nowrap;
+      }
+      .badge-attention {
+        background: var(--attention-muted);
+        color: var(--fg-attention);
+      }
+      .level-badge {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-width: 38px;
+        height: 22px;
+        padding: 0 7px;
+        border-radius: 999px;
+        background: var(--accent-muted);
+        color: var(--fg-accent);
+        font-size: 12px;
+        line-height: 1;
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+      }
+      .input,
+      .select {
+        width: 100%;
+        height: var(--control-h);
+        border: 1px solid var(--input-border);
+        border-radius: 6px;
+        background: var(--input-bg);
+        color: var(--fg-default);
+        font-size: 14px;
+        line-height: 20px;
+        transition:
+          border-color 0.12s ease,
+          box-shadow 0.12s ease,
+          background-color 0.12s ease;
+      }
+      .input {
+        padding: 0 10px;
+      }
+      .input::placeholder {
+        color: var(--fg-subtle);
+        opacity: 1;
+      }
+      .input:focus-visible,
+      .select:focus-visible {
+        border-color: var(--focus-ring);
+        outline: 2px solid var(--focus-ring);
+        outline-offset: -1px;
+      }
+      .select-wrap {
+        position: relative;
+        display: block;
+        min-width: 0;
+      }
+      .select-wrap::after {
+        content: "▾";
+        position: absolute;
+        top: 50%;
+        right: 5px;
+        transform: translateY(-52%);
+        color: var(--fg-muted);
+        font-size: 12px;
+        line-height: 1;
+        pointer-events: none;
+      }
+      .select {
+        appearance: none;
+        -webkit-appearance: none;
+        padding: 0 20px 0 6px;
+        text-overflow: ellipsis;
+        cursor: pointer;
+      }
+      .select option {
+        background: var(--surface);
+        color: var(--fg-default);
+      }
+      .select option:disabled {
+        color: var(--fg-subtle);
+      }
+      .select:disabled,
+      .input:disabled {
+        border-color: var(--border-muted);
+        background: var(--surface-subtle);
+        color: var(--fg-subtle);
+        cursor: not-allowed;
+      }
+      .select.is-placeholder {
+        color: var(--fg-muted);
+      }
+      .input-affix {
+        position: relative;
+        display: block;
+        min-width: 0;
+      }
+      .input-affix.has-suffix .input {
+        padding-right: 26px;
+      }
+      .input-suffix {
+        position: absolute;
+        top: 50%;
+        right: 10px;
+        transform: translateY(-50%);
+        color: var(--fg-muted);
+        font-size: 14px;
+        line-height: 20px;
+        pointer-events: none;
+      }
+      .field,
+      .readout-row {
+        display: grid;
+        grid-template-columns: var(--label-w) minmax(0, 1fr);
+        align-items: center;
+        gap: 8px;
+        min-width: 0;
+      }
+      .field-label {
+        overflow: hidden;
+        color: var(--fg-muted);
+        font-size: 14px;
+        line-height: 20px;
+        white-space: nowrap;
+        text-overflow: ellipsis;
+      }
+      .field:focus-within > .field-label {
+        color: var(--fg-default);
+      }
+      .record-card {
+        position: relative;
+        z-index: 10;
+      }
+      .record-card .field-picker {
+        align-items: start;
+      }
+      .record-card .field-picker > .field-label {
+        display: flex;
+        align-items: center;
+        height: var(--control-h);
+      }
+      .record-body {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+      .record-actions {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px;
+        padding-top: 12px;
+        border-top: 1px solid var(--border-muted);
+      }
+      .record-actions-group {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: flex-end;
+        gap: 8px;
+        margin-left: auto;
+      }
+      .field-grid {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        gap: 10px 12px;
+      }
+      .stat-card {
+        display: flex;
+        flex-direction: column;
+        container-type: inline-size;
+      }
+      .stat-card .card-body {
+        flex: 1;
+      }
+      .view[role="tabpanel"] {
+        outline: none;
+      }
+      .page-stack {
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+      }
+      .final-card {
+        overflow: hidden;
+        container-type: inline-size;
+      }
+      .readout-grid {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        gap: 0 20px;
+      }
+      .readout-row {
+        padding: 9px 0;
+        border-bottom: 1px solid var(--border-muted);
+      }
+      .readout-value {
+        justify-self: end;
+        color: var(--fg-default);
+        font-size: 16px;
+        line-height: 22px;
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
+        letter-spacing: -0.01em;
+        white-space: nowrap;
+      }
+      .stat-unit {
+        margin-left: 1px;
+        color: var(--fg-muted);
+        font-size: 14px;
+        line-height: 20px;
+        font-weight: 500;
+      }
+      .overview-grid {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        gap: 10px;
+      }
+      .tile-button {
+        display: flex;
+        flex-direction: column;
+        width: 100%;
+        min-width: 0;
+        padding: 12px;
+        border: 1px solid var(--border-default);
+        border-radius: 6px;
+        background: var(--surface);
+        color: var(--fg-default);
+        font: inherit;
+        text-align: left;
+        touch-action: manipulation;
+        -webkit-tap-highlight-color: transparent;
+        transition:
+          background-color 0.12s ease,
+          border-color 0.12s ease;
+      }
+      .tile-button:active {
+        background: var(--surface-active);
+      }
+      .tile-button:focus-visible {
+        outline-offset: 2px;
+      }
+      .overview-item {
+        align-items: flex-start;
+        gap: 4px;
+        padding: 14px;
+        border-color: var(--border-muted);
+        background: var(--surface-subtle);
+      }
+      .overview-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        width: 100%;
+      }
+      .overview-label {
+        color: var(--fg-muted);
+        font-size: 12px;
+        line-height: 16px;
+        font-weight: 500;
+      }
+      .overview-arrow {
+        color: var(--fg-muted);
+        font-size: 14px;
+        line-height: 16px;
+      }
+      .overview-value {
+        max-width: 100%;
+        font-size: 16px;
+        line-height: 22px;
+        font-weight: 600;
+        overflow-wrap: anywhere;
+      }
+      .overview-meta {
+        color: var(--fg-muted);
+        font-size: 12px;
+        line-height: 18px;
+      }
+      .combo {
+        position: relative;
+        min-width: 0;
+      }
+      .combo-control {
+        position: relative;
+      }
+      .combo-input {
+        padding-right: 58px;
+      }
+      .combo-toggle {
+        position: absolute;
+        top: 50%;
+        right: 3px;
+        height: 26px;
+        padding: 0 8px;
+        border: 1px solid var(--border-default);
+        border-radius: 4px;
+        background: var(--surface-subtle);
+        color: var(--fg-muted);
+        font-size: 12px;
+        line-height: 18px;
+        font-weight: 500;
+        transform: translateY(-50%);
+        touch-action: manipulation;
+        -webkit-tap-highlight-color: transparent;
+        transition:
+          background-color 0.12s ease,
+          color 0.12s ease,
+          border-color 0.12s ease;
+      }
+      .combo.is-open .combo-toggle {
+        border-color: var(--border-emphasis);
+        background: var(--surface-hover);
+        color: var(--fg-default);
+      }
+      .combo-list {
+        position: absolute;
+        top: calc(100% + 4px);
+        left: 0;
+        right: 0;
+        z-index: 25;
+        max-height: 244px;
+        margin: 0;
+        padding: 4px;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        list-style: none;
+        border: 1px solid var(--border-default);
+        border-radius: 6px;
+        background: var(--surface);
+        box-shadow: var(--shadow-large);
+      }
+      .combo-list.is-above {
+        top: auto;
+        bottom: calc(100% + 4px);
+      }
+      .combo-option {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        min-height: 32px;
+        padding: 4px 8px;
+        border-radius: 4px;
+        color: var(--fg-default);
+        font-size: 14px;
+        line-height: 20px;
+        cursor: pointer;
+      }
+      .combo-option-label {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .combo-option[aria-selected="true"] {
+        font-weight: 600;
+      }
+      .combo-option[aria-selected="true"]::after {
+        content: "当前";
+        color: var(--fg-muted);
+        font-size: 12px;
+        line-height: 16px;
+        font-weight: 500;
+      }
+      .combo-option.is-active {
+        background: var(--accent-muted);
+        color: var(--fg-accent);
+      }
+      .combo-option.is-active::after {
+        color: inherit;
+      }
+      .combo-option:active {
+        background: var(--surface-active);
+      }
+      .combo-empty {
+        padding: 10px 8px;
+        color: var(--fg-muted);
+        font-size: 14px;
+        line-height: 20px;
+      }
+      .slot-grid {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        gap: 12px;
+        align-items: stretch;
+      }
+      .slot-card {
+        display: flex;
+        flex-direction: column;
+        min-width: 0;
+      }
+      .main-stat-box {
+        padding: 2px 0;
+      }
+      .main-stat-box .select {
+        color: var(--fg-default);
+        font-weight: 600;
+      }
+      .stat-rows-sub {
+        display: flex;
+        flex-direction: column;
+      }
+      .stat-rows-sub .stat-row {
+        padding: 4px 0;
+      }
+      .stat-rows-sub .stat-row + .stat-row {
+        border-top: 1px solid var(--border-muted);
+      }
+      .stat-rows-sub .select[data-art-field="name"] {
+        color: var(--fg-muted);
+      }
+      .stat-rows-sub .select.is-placeholder {
+        color: var(--fg-subtle);
+      }
+      .stat-row {
+        display: grid;
+        grid-template-columns: minmax(0, 1.3fr) minmax(0, 0.7fr);
+        align-items: center;
+        gap: 6px;
+      }
+      .summary-card {
+        container-type: inline-size;
+      }
+      .artifact-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        padding: 12px 14px;
+        border-bottom: 1px solid var(--border-muted);
+      }
+      .artifact-title {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 6px;
+        min-width: 0;
+        font-size: 14px;
+        line-height: 20px;
+        font-weight: 600;
+        white-space: nowrap;
+      }
+      .slot-tools {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        flex: 0 0 auto;
+      }
+      .artifact-body {
+        display: flex;
+        flex: 1;
+        flex-direction: column;
+        min-width: 0;
+        padding: 12px 14px;
+      }
+      .slot-empty {
+        display: flex;
+        flex: 1;
+        align-items: center;
+        justify-content: center;
+        min-height: 120px;
+        padding: 16px;
+        border: 1px dashed var(--border-default);
+        border-radius: 6px;
+        background: var(--surface-subtle);
+        color: var(--fg-muted);
+        font-size: 14px;
+        line-height: 20px;
+        text-align: center;
+      }
+      .artifact-stats {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        min-width: 0;
+      }
+      .dialog {
+        width: min(460px, calc(100vw - 32px));
+        max-height: min(720px, calc(100dvh - 32px));
+        padding: 0;
+        overflow: hidden;
+        border: 1px solid var(--border-default);
+        border-radius: 12px;
+        background: var(--surface);
+        color: var(--fg-default);
+        box-shadow: var(--shadow-large);
+        font: inherit;
+      }
+      .dialog[open] {
+        display: flex;
+        flex-direction: column;
+        animation: dialog-in 0.16s ease-out;
+      }
+      .dialog::backdrop {
+        background: var(--overlay-bg);
+        backdrop-filter: blur(2px);
+      }
+      .dialog-header {
+        flex: 0 0 auto;
+        padding: 18px 20px 0;
+      }
+      .dialog-title {
+        font-size: 16px;
+        line-height: 24px;
+        font-weight: 600;
+      }
+      .dialog-body {
+        padding: 8px 20px 20px;
+        overflow-y: auto;
+      }
+      .dialog-desc {
+        color: var(--fg-muted);
+        font-size: 14px;
+        line-height: 20px;
+        white-space: pre-line;
+        overflow-wrap: anywhere;
+      }
+      .dialog-check {
+        display: flex;
+        align-items: flex-start;
+        gap: 10px;
+        margin-top: 16px;
+        padding: 12px;
+        border: 1px solid var(--border-muted);
+        border-radius: 6px;
+        background: var(--surface-subtle);
+        cursor: pointer;
+      }
+      .dialog-check input {
+        width: 16px;
+        height: 16px;
+        flex: 0 0 auto;
+        margin: 2px 0 0;
+        accent-color: var(--fg-accent);
+        cursor: pointer;
+      }
+      .dialog-check-text {
+        display: block;
+        min-width: 0;
+      }
+      .dialog-check-title {
+        display: block;
+        color: var(--fg-default);
+        font-size: 14px;
+        line-height: 20px;
+        font-weight: 500;
+      }
+      .dialog-check-desc {
+        display: block;
+        margin-top: 2px;
+        color: var(--fg-muted);
+        font-size: 12px;
+        line-height: 18px;
+      }
+      .dialog-footer {
+        display: flex;
+        align-items: center;
+        justify-content: flex-end;
+        gap: 8px;
+        flex: 0 0 auto;
+        padding: 12px 20px;
+        border-top: 1px solid var(--border-muted);
+        background: var(--surface-subtle);
+      }
+      .toast-region {
+        position: fixed;
+        right: 24px;
+        bottom: 24px;
+        z-index: 70;
+        display: flex;
+        flex-direction: column;
+        align-items: flex-end;
+        gap: 8px;
+        width: min(420px, calc(100vw - 32px));
+        pointer-events: none;
+      }
+      .toast {
+        --toast-accent: #79c0ff;
+        display: flex;
+        align-items: flex-start;
+        gap: 10px;
+        width: auto;
+        max-width: 100%;
+        padding: 10px 10px 10px 12px;
+        border: 1px solid rgba(240, 246, 252, 0.12);
+        border-left: 3px solid var(--toast-accent);
+        border-radius: 6px;
+        background: var(--toast-bg);
+        color: var(--toast-fg);
+        box-shadow: var(--shadow-large);
+        font-size: 14px;
+        line-height: 20px;
+        pointer-events: auto;
+        animation: toast-in 0.18s ease-out;
+      }
+      .toast-success {
+        --toast-accent: #3fb950;
+      }
+      .toast-danger {
+        --toast-accent: #ff7b72;
+      }
+      .toast.is-leaving {
+        animation: toast-out 0.16s ease-in forwards;
+      }
+      .toast-message {
+        flex: 1;
+        min-width: 0;
+        overflow-wrap: anywhere;
+      }
+      .toast-action {
+        align-self: center;
+        flex: 0 0 auto;
+        padding: 4px 6px;
+        border: 0;
+        border-radius: 4px;
+        background: transparent;
+        color: var(--toast-action);
+        font-size: 14px;
+        line-height: 20px;
+        font-weight: 600;
+        white-space: nowrap;
+      }
+      .toast-close {
+        align-self: center;
+        flex: 0 0 auto;
+        padding: 4px 6px;
+        border: 0;
+        border-radius: 4px;
+        background: transparent;
+        color: var(--toast-muted);
+        font-size: 12px;
+        line-height: 20px;
+        font-weight: 500;
+        white-space: nowrap;
+      }
+      .toast-close:focus-visible,
+      .toast-action:focus-visible {
+        outline-color: #79c0ff;
+      }
+      .drop-overlay {
+        position: fixed;
+        inset: 0;
+        z-index: 80;
+        display: grid;
+        place-items: center;
+        padding: 24px;
+        background: var(--overlay-bg);
+        backdrop-filter: blur(3px);
+        pointer-events: none;
+      }
+      .drop-card {
+        width: min(420px, 100%);
+        padding: 28px 24px;
+        border: 2px dashed var(--border-emphasis);
+        border-radius: 12px;
+        background: var(--surface);
+        box-shadow: var(--shadow-large);
+        text-align: center;
+      }
+      .drop-title {
+        font-size: 16px;
+        line-height: 22px;
+        font-weight: 600;
+      }
+      .drop-desc {
+        margin-top: 4px;
+        color: var(--fg-muted);
+        font-size: 14px;
+        line-height: 20px;
+      }
+      @keyframes dialog-in {
+        from {
+          opacity: 0;
+          transform: translateY(6px) scale(0.98);
+        }
+        to {
+          opacity: 1;
+          transform: none;
+        }
+      }
+      @keyframes sheet-in {
+        from {
+          transform: translateY(100%);
+        }
+        to {
+          transform: translateY(0);
+        }
+      }
+      @keyframes toast-in {
+        from {
+          opacity: 0;
+          transform: translateY(8px);
+        }
+        to {
+          opacity: 1;
+          transform: none;
+        }
+      }
+      @keyframes toast-out {
+        to {
+          opacity: 0;
+          transform: translateY(6px);
+        }
+      }
+      @media (min-width: 640px) and (max-width: 1023px) {
+        .slot-grid {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+        .slot-grid .slot-card:last-child:nth-child(odd) {
+          grid-column: 1 / -1;
+        }
+      }
+      @media (max-width: 639px) {
+        .dialog {
+          position: fixed;
+          inset: auto 0 0 0;
+          width: 100%;
+          max-width: 100%;
+          max-height: 88dvh;
+          margin: 0;
+          border-radius: 16px 16px 0 0;
+          border-left: 0;
+          border-right: 0;
+          border-bottom: 0;
+        }
+        .dialog[open] {
+          animation: sheet-in 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);
+        }
+        .dialog::before {
+          content: "";
+          display: block;
+          flex: 0 0 auto;
+          width: 36px;
+          height: 4px;
+          margin: 8px auto 0;
+          border-radius: 999px;
+          background: var(--border-emphasis);
+        }
+        .dialog-header {
+          padding: 12px 16px 0;
+        }
+        .dialog-body {
+          padding: 8px 16px 16px;
+        }
+        .dialog-footer {
+          display: grid;
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+          padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
+        }
+        .dialog-footer.is-single {
+          grid-template-columns: 1fr;
+        }
+        .dialog-footer .btn {
+          width: 100%;
+        }
+      }
+      @media (min-width: 720px) {
+        .overview-grid {
+          grid-template-columns: repeat(3, minmax(0, 1fr));
+        }
+      }
+      @media (min-width: 1024px) {
+        .slot-grid {
+          grid-template-columns: repeat(6, minmax(0, 1fr));
+        }
+        .slot-grid .slot-card {
+          grid-column: span 2;
+        }
+        .slot-grid .slot-card:nth-child(n + 4) {
+          grid-column: span 3;
+        }
+      }
+      @media (min-width: 1280px) {
+        .slot-grid {
+          grid-template-columns: repeat(5, minmax(0, 1fr));
+        }
+        .slot-grid .slot-card,
+        .slot-grid .slot-card:nth-child(n + 4) {
+          grid-column: auto;
+        }
+      }
+      @container (min-width: 360px) {
+        .field-grid,
+        .readout-grid {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+      }
+      @container (min-width: 620px) {
+        .character-card .field-grid,
+        .readout-grid {
+          grid-template-columns: repeat(3, minmax(0, 1fr));
+        }
+      }
+      @container (min-width: 1040px) {
+        .character-card .field-grid,
+        .readout-grid {
+          grid-template-columns: repeat(5, minmax(0, 1fr));
+        }
+      }
+      @container (min-width: 1120px) {
+        .weapon-card .field-grid {
+          grid-template-columns: repeat(5, minmax(0, 1fr));
+        }
+      }
+      @media (max-width: 719px) {
+        .container {
+          padding-left: 16px;
+          padding-right: 16px;
+        }
+        .main {
+          padding-top: 16px;
+          padding-bottom: 32px;
+        }
+        .nav-label {
+          display: none;
+        }
+        .nav-label-short {
+          display: inline;
+        }
+        .nav-tab {
+          padding: 0 8px;
+        }
+        .card-header {
+          gap: 8px;
+          padding: 12px 14px;
+        }
+        .card-header .btn-sm {
+          padding: 0 4px;
+        }
+        .card-body {
+          padding: 14px;
+        }
+      }
+      @media (max-width: 400px) {
+        :root {
+          --label-w: 86px;
+        }
+        .header-actions {
+          gap: 6px;
+        }
+        .header-actions .btn {
+          padding: 0 8px;
+        }
+        .brand-title {
+          font-size: 15px;
+        }
+      }
+      @media (pointer: coarse) {
+        :root {
+          --control-h: 44px;
+        }
+        .input,
+        .select {
+          height: var(--control-h);
+          font-size: 16px;
+        }
+        .combo-toggle {
+          display: none;
+        }
+        .combo-input {
+          padding-right: 10px;
+        }
+        .combo-option {
+          min-height: 44px;
+          padding: 8px;
+          font-size: 16px;
+        }
+        .combo-empty {
+          padding: 12px 8px;
+        }
+        .btn,
+        .btn-sm {
+          height: 44px;
+        }
+        .toast-close {
+          padding: 10px 6px;
+        }
+        .dialog-check input {
+          width: 20px;
+          height: 20px;
+          margin-top: 0;
+        }
+      }
+      @media (pointer: coarse) and (min-width: 1024px) and (max-width: 1359px) {
+        .slot-grid {
+          grid-template-columns: repeat(6, minmax(0, 1fr));
+        }
+        .slot-grid .slot-card {
+          grid-column: span 2;
+        }
+        .slot-grid .slot-card:nth-child(n + 4) {
+          grid-column: span 3;
+        }
+      }
+      @media (hover: hover) and (pointer: fine) {
+        .btn:hover:not(:disabled) {
+          background: var(--button-bg-hover);
+        }
+        .btn.btn-primary:hover:not(:disabled) {
+          background: var(--primary-bg-hover);
+        }
+        .btn.btn-danger:hover:not(:disabled) {
+          border-color: var(--danger-bg);
+          background: var(--danger-bg);
+          color: #ffffff;
+        }
+        .btn.btn-danger-solid:hover:not(:disabled) {
+          border-color: var(--danger-bg-hover);
+          background: var(--danger-bg-hover);
+        }
+        .input:hover,
+        .select:hover {
+          border-color: var(--border-emphasis);
+        }
+        .nav-tab:hover {
+          color: var(--fg-default);
+        }
+        .nav-tab:hover::after {
+          background: var(--border-default);
+        }
+        .nav-tab[aria-selected="true"]:hover::after {
+          background: var(--tab-selected-border);
+        }
+        .combo-toggle:hover {
+          background: var(--surface-hover);
+          color: var(--fg-default);
+        }
+        .combo-option:hover {
+          background: var(--surface-hover);
+        }
+        .combo-option.is-active,
+        .combo-option.is-active:hover {
+          background: var(--accent-muted);
+          color: var(--fg-accent);
+        }
+        .tile-button:hover {
+          border-color: var(--border-emphasis);
+          background: var(--surface-hover);
+        }
+        .toast-action:hover {
+          text-decoration: underline;
+        }
+        .toast-close:hover {
+          background: rgba(255, 255, 255, 0.12);
+          color: var(--toast-fg);
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        *,
+        *::before,
+        *::after {
+          animation-duration: 0.01ms !important;
+          animation-iteration-count: 1 !important;
+          transition-duration: 0.01ms !important;
+          scroll-behavior: auto !important;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">跳到主要内容</a>
+    <header class="app-header">
+      <div class="container header-inner">
+        <div class="brand">
+          <span class="brand-title">原神角色面板模拟器</span>
+        </div>
+        <div class="header-actions">
+          <button class="btn" type="button" data-action="import-json" aria-label="导入 JSON 数据">导入</button>
+          <button class="btn" type="button" data-action="export-json" aria-label="导出 JSON 数据">导出</button>
+        </div>
+      </div>
+    </header>
+    <nav class="app-nav" id="primary-nav" role="tablist" aria-label="功能导航">
+      <div class="container app-nav-inner" id="primary-nav-inner"></div>
+    </nav>
+    <main class="container main" id="main" tabindex="-1">
+      <section class="view" id="view-panel" role="tabpanel" aria-labelledby="tab-panel" hidden></section>
+      <section class="view" id="view-character" role="tabpanel" aria-labelledby="tab-character" hidden></section>
+      <section class="view" id="view-weapon" role="tabpanel" aria-labelledby="tab-weapon" hidden></section>
+      <section class="view" id="view-artifacts" role="tabpanel" aria-labelledby="tab-artifacts" hidden></section>
+    </main>
+    <input type="file" id="file-input" accept=".json,application/json" hidden />
+    <dialog class="dialog" id="app-dialog" aria-labelledby="dialog-title" aria-describedby="dialog-desc">
+      <div class="dialog-header">
+        <h2 class="dialog-title" id="dialog-title"></h2>
+      </div>
+      <div class="dialog-body">
+        <p class="dialog-desc" id="dialog-desc"></p>
+        <label class="dialog-check" id="dialog-check-wrap" hidden>
+          <input type="checkbox" id="dialog-check" />
+          <span class="dialog-check-text">
+            <span class="dialog-check-title" id="dialog-check-title"></span>
+            <span class="dialog-check-desc" id="dialog-check-desc"></span>
+          </span>
+        </label>
+      </div>
+      <div class="dialog-footer" id="dialog-footer">
+        <button type="button" class="btn" id="dialog-cancel"></button>
+        <button type="button" class="btn" id="dialog-confirm"></button>
+      </div>
+    </dialog>
+    <div class="toast-region" id="toast-region" aria-live="polite" aria-atomic="false"></div>
+    <div class="drop-overlay" id="drop-overlay" aria-hidden="true" hidden>
+      <div class="drop-card">
+        <p class="drop-title">释放以导入 JSON 文件</p>
+        <p class="drop-desc">支持从本程序导出的数据文件</p>
+      </div>
+    </div>
+    <script id="app-script">
+      const CHARACTER_STAT_NAMES = ["生命值", "攻击力", "防御力", "暴击率", "暴击伤害", "元素精通", "生命值百分比", "攻击力百分比", "防御力百分比", "元素伤害加成", "物理伤害加成", "元素充能效率", "治疗加成"];
+      const WEAPON_STAT_NAMES = ["攻击力", "暴击率", "暴击伤害", "元素精通", "生命值百分比", "攻击力百分比", "防御力百分比", "元素伤害加成", "物理伤害加成", "元素充能效率"];
+      const SUM_STAT_NAMES = ["生命值", "攻击力", "防御力", "暴击率", "暴击伤害", "元素精通", "元素伤害加成", "物理伤害加成", "元素充能效率", "治疗加成"];
+      const ARTIFACT_SLOTS = {
+        生之花: ["生命值"],
+        死之羽: ["攻击力"],
+        时之沙: ["攻击力百分比", "生命值百分比", "防御力百分比", "元素精通", "元素充能效率"],
+        空之杯: ["攻击力百分比", "生命值百分比", "防御力百分比", "元素精通", "元素伤害加成", "物理伤害加成"],
+        理之冠: ["攻击力百分比", "生命值百分比", "防御力百分比", "元素精通", "暴击率", "暴击伤害", "治疗加成"],
+      };
+      const SLOT_NAMES = Object.keys(ARTIFACT_SLOTS);
+      const ARTIFACT_TYPE_NAMES = ["main", "sub1", "sub2", "sub3", "sub4"];
+      const ARTIFACT_SUB_TYPE_NAMES = ["sub1", "sub2", "sub3", "sub4"];
+      const MAIN_STAT_NAMES = ["生命值", "攻击力", "暴击率", "暴击伤害", "元素精通", "生命值百分比", "攻击力百分比", "防御力百分比", "元素伤害加成", "物理伤害加成", "元素充能效率", "治疗加成"];
+      const SUB_STAT_NAMES = ["生命值", "攻击力", "防御力", "暴击率", "暴击伤害", "元素精通", "生命值百分比", "攻击力百分比", "防御力百分比", "元素充能效率"];
+      const PERCENT_STAT_NAMES = new Set(["暴击率", "暴击伤害", "生命值百分比", "攻击力百分比", "防御力百分比", "元素伤害加成", "物理伤害加成", "元素充能效率", "治疗加成"]);
+      const ARTIFACT_SUM_STAT_NAMES = [...CHARACTER_STAT_NAMES];
+      const STAT_COEFFICIENTS = {
+        生命值: 29.875,
+        攻击力: 1.945,
+        防御力: 2.315,
+        暴击率: 0.389,
+        暴击伤害: 0.777,
+        元素精通: 2.332,
+        生命值百分比: 0.583,
+        攻击力百分比: 0.583,
+        防御力百分比: 0.729,
+        元素伤害加成: 0.583,
+        物理伤害加成: 0.729,
+        元素充能效率: 0.648,
+        治疗加成: 0.449,
+      };
+      function formatArtifactValue(name, value) {
+        const formatted = formatNumber(value, 1);
+        return PERCENT_STAT_NAMES.has(name) ? `${formatted}%` : String(formatted);
+      }
+      const MAIN_STATS = {};
+      for (const name of MAIN_STAT_NAMES) {
+        const flat = name === "生命值" || name === "攻击力";
+        MAIN_STATS[name] = [0, 4, 8, 12, 16, 20].map((level) => STAT_COEFFICIENTS[name] * (flat ? 0.4 : 0.2) * (17 * level + 60));
+      }
+      function buildSubLevels(coefficient) {
+        const levels = [];
+        let sums = new Set([0]);
+        for (let rolls = 1; rolls <= 6; rolls += 1) {
+          const next = new Set();
+          for (const sum of sums) {
+            for (const multiplier of [7, 8, 9, 10]) {
+              next.add(sum + multiplier);
+            }
+          }
+          sums = next;
+          levels.push([...sums].sort((a, b) => a - b).map((sum) => coefficient * sum));
+        }
+        return levels;
+      }
+      const SUB_STATS_EACH_LEVEL = {};
+      const SUB_STATS = {};
+      for (const name of SUB_STAT_NAMES) {
+        const levels = buildSubLevels(STAT_COEFFICIENTS[name]);
+        SUB_STATS_EACH_LEVEL[name] = levels;
+        SUB_STATS[name] = [...new Set(levels.flat())].sort((a, b) => a - b);
+      }
+      const MAIN_LOOKUP = {};
+      const SUB_LOOKUP = {};
+      for (const name of MAIN_STAT_NAMES) {
+        const indexByLabel = new Map();
+        MAIN_STATS[name].forEach((value, index) => {
+          indexByLabel.set(formatArtifactValue(name, value), index);
+        });
+        MAIN_LOOKUP[name] = indexByLabel;
+      }
+      for (const name of SUB_STAT_NAMES) {
+        const indexByLabel = new Map();
+        SUB_STATS[name].forEach((value, index) => {
+          const label = formatArtifactValue(name, value);
+          if (!indexByLabel.has(label)) {
+            indexByLabel.set(label, index);
+          }
+        });
+        const rangeByLabel = new Map();
+        SUB_STATS_EACH_LEVEL[name].forEach((values, level) => {
+          for (const value of values) {
+            const label = formatArtifactValue(name, value);
+            const range = rangeByLabel.get(label);
+            if (range) {
+              range.max = level;
+            } else {
+              rangeByLabel.set(label, { min: level, max: level });
+            }
+          }
+        });
+        SUB_LOOKUP[name] = { indexByLabel, rangeByLabel };
+      }
+      function findMainIndex(name, value) {
+        if (!MAIN_LOOKUP[name] || value === null || value === undefined) {
+          return -1;
+        }
+        const index = MAIN_LOOKUP[name].get(formatArtifactValue(name, value));
+        return index === undefined ? -1 : index;
+      }
+      function findSubIndex(name, value) {
+        if (!SUB_LOOKUP[name] || value === null || value === undefined) {
+          return -1;
+        }
+        const index = SUB_LOOKUP[name].indexByLabel.get(formatArtifactValue(name, value));
+        return index === undefined ? -1 : index;
+      }
+      function getSubRange(name, value) {
+        if (!SUB_LOOKUP[name] || value === null || value === undefined) {
+          return null;
+        }
+        return SUB_LOOKUP[name].rangeByLabel.get(formatArtifactValue(name, value)) || null;
+      }
+      const TABS = [
+        { id: "panel", label: "面板", short: "面板" },
+        { id: "character", label: "角色", short: "角色" },
+        { id: "weapon", label: "武器", short: "武器" },
+        { id: "artifacts", label: "圣遗物", short: "圣遗物" },
+      ];
+      const STAT_RECORD_DEFS = {
+        character: { label: "角色", storeKey: "characters", stats: CHARACTER_STAT_NAMES, panelTitle: "角色基础面板" },
+        weapon: { label: "武器", storeKey: "weapons", stats: WEAPON_STAT_NAMES, panelTitle: "武器基础面板" },
+      };
+      function roundHalfEven(value, digits) {
+        if (!Number.isFinite(value) || value === 0) {
+          return value;
+        }
+        const negative = value < 0;
+        const view = new DataView(new ArrayBuffer(8));
+        view.setFloat64(0, Math.abs(value));
+        const high = view.getUint32(0);
+        const low = view.getUint32(4);
+        let exponent = (high >>> 20) & 0x7ff;
+        let mantissa = (BigInt(high & 0xfffff) << 32n) | BigInt(low);
+        if (exponent === 0) {
+          exponent = 1;
+        } else {
+          mantissa |= 1n << 52n;
+        }
+        const shift = exponent - 1075 + digits;
+        let scaled = mantissa * 5n ** BigInt(digits);
+        if (shift >= 0) {
+          scaled <<= BigInt(shift);
+        } else {
+          const divisor = 1n << BigInt(-shift);
+          const quotient = scaled / divisor;
+          const remainder = scaled % divisor;
+          const twice = remainder * 2n;
+          scaled = twice > divisor || (twice === divisor && (quotient & 1n) === 1n) ? quotient + 1n : quotient;
+        }
+        const rounded = Number(`${negative ? "-" : ""}${scaled.toString()}e-${digits}`);
+        return Object.is(rounded, -0) ? 0 : rounded;
+      }
+      function formatNumber(value, digits) {
+        const numeric = Number(value);
+        if (!Number.isFinite(numeric)) {
+          return 0;
+        }
+        if (digits === undefined) {
+          return Object.is(numeric, -0) ? 0 : numeric;
+        }
+        const rounded = roundHalfEven(numeric, digits);
+        return Object.is(rounded, -0) ? 0 : rounded;
+      }
+      function formatTotalValue(name, value) {
+        return `${formatNumber(value, 1)}${PERCENT_STAT_NAMES.has(name) ? "%" : ""}`;
+      }
+      function createZeroStats(names) {
+        const stats = {};
+        for (const name of names) {
+          stats[name] = 0;
+        }
+        return stats;
+      }
+      function pickOrderedStats(source, names) {
+        const stats = {};
+        for (const name of names) {
+          const raw = source ? source[name] : undefined;
+          const value = Number(raw);
+          stats[name] = Number.isFinite(value) ? value : 0;
+        }
+        return stats;
+      }
+      function createEmptyStore() {
+        return {
+          characters: new Map(),
+          weapons: new Map(),
+          artifactSets: new Map(),
+        };
+      }
+      const DEFAULT_CHARACTER = {
+        name: "旅行者 90级",
+        stats: {
+          生命值: 10925,
+          攻击力: 223,
+          防御力: 683,
+          暴击率: 15,
+          暴击伤害: 70,
+          元素精通: 75,
+          生命值百分比: 20,
+          攻击力百分比: 44,
+          防御力百分比: 20,
+          元素伤害加成: 0,
+          物理伤害加成: 0,
+          元素充能效率: 120,
+          治疗加成: 0,
+        },
+      };
+      const DEFAULT_WEAPON = {
+        name: "星锋剑 精5",
+        stats: {
+          攻击力: 608,
+          暴击率: 33.1,
+          暴击伤害: 42,
+          元素精通: 0,
+          生命值百分比: 0,
+          攻击力百分比: 40,
+          防御力百分比: 0,
+          元素伤害加成: 0,
+          物理伤害加成: 0,
+          元素充能效率: 0,
+        },
+      };
+      const DEFAULT_ARTIFACT_SET_NAME = "旅行者";
+      const DEFAULT_ARTIFACT_SOURCES = {
+        生之花: {
+          main: ["生命值", 4780],
+          sub1: ["暴击率", 3.89],
+          sub2: ["暴击伤害", 46.62],
+          sub3: ["元素精通", 23.32],
+          sub4: ["攻击力百分比", 5.83],
+        },
+        死之羽: {
+          main: ["攻击力", 311.2],
+          sub1: ["暴击率", 3.89],
+          sub2: ["暴击伤害", 46.62],
+          sub3: ["元素精通", 23.32],
+          sub4: ["攻击力百分比", 5.83],
+        },
+        时之沙: {
+          main: ["攻击力百分比", 46.64],
+          sub1: ["暴击率", 3.89],
+          sub2: ["暴击伤害", 46.62],
+          sub3: ["元素精通", 23.32],
+          sub4: ["攻击力", 19.45],
+        },
+        空之杯: {
+          main: ["攻击力百分比", 46.64],
+          sub1: ["暴击率", 3.89],
+          sub2: ["暴击伤害", 46.62],
+          sub3: ["元素精通", 23.32],
+          sub4: ["攻击力", 19.45],
+        },
+        理之冠: {
+          main: ["暴击伤害", 62.16],
+          sub1: ["暴击率", 3.89],
+          sub2: ["攻击力百分比", 5.83],
+          sub3: ["元素精通", 139.92],
+          sub4: ["攻击力", 19.45],
+        },
+      };
+      function createDefaultArtifact(slot) {
+        const source = DEFAULT_ARTIFACT_SOURCES[slot];
+        const artifact = {};
+        for (const type of ARTIFACT_TYPE_NAMES) {
+          const [name, rawValue] = source[type];
+          if (type === "main") {
+            const index = findMainIndex(name, rawValue);
+            artifact[type] = { name, value: index >= 0 ? MAIN_STATS[name][index] : rawValue };
+          } else {
+            const index = findSubIndex(name, rawValue);
+            artifact[type] = { name, value: index >= 0 ? SUB_STATS[name][index] : rawValue };
+          }
+        }
+        return artifact;
+      }
+      function createInitialStore() {
+        const store = createEmptyStore();
+        store.characters.set(DEFAULT_CHARACTER.name, pickOrderedStats(DEFAULT_CHARACTER.stats, CHARACTER_STAT_NAMES));
+        store.weapons.set(DEFAULT_WEAPON.name, pickOrderedStats(DEFAULT_WEAPON.stats, WEAPON_STAT_NAMES));
+        const artifacts = {};
+        for (const slot of SLOT_NAMES) {
+          artifacts[slot] = createDefaultArtifact(slot);
+        }
+        store.artifactSets.set(DEFAULT_ARTIFACT_SET_NAME, artifacts);
+        return store;
+      }
+      function createBlankArtifactSetDraft() {
+        const artifacts = {};
+        for (const slot of SLOT_NAMES) {
+          artifacts[slot] = null;
+        }
+        return artifacts;
+      }
+      function createEquippedArtifact(slot) {
+        return createDefaultArtifact(slot);
+      }
+      function cloneArtifact(artifact) {
+        const copy = {};
+        for (const type of ARTIFACT_TYPE_NAMES) {
+          const stat = artifact[type] || {};
+          copy[type] = { name: stat.name ?? null, value: stat.value ?? null };
+        }
+        return copy;
+      }
+      function isSlotEquipped(artifact) {
+        return Boolean(artifact && artifact.main && artifact.main.name);
+      }
+      function getArtifactLevel(artifact) {
+        const main = artifact ? artifact.main : null;
+        if (!main || !main.name) {
+          return 0;
+        }
+        const index = findMainIndex(main.name, main.value);
+        return index >= 0 ? index * 4 : 0;
+      }
+      function getArtifactUpgradeCounts(artifact) {
+        let sumMin = 0;
+        let sumMax = 0;
+        for (const type of ARTIFACT_SUB_TYPE_NAMES) {
+          const stat = artifact[type];
+          if (!stat || !stat.name) {
+            continue;
+          }
+          const range = getSubRange(stat.name, stat.value);
+          if (range) {
+            sumMin += range.min;
+            sumMax += range.max;
+          }
+        }
+        return { min: sumMin, max: sumMax + 1 };
+      }
+      function getUsableSubUpgradeCount(artifact, type) {
+        const stat = artifact[type];
+        const range = stat && stat.name ? getSubRange(stat.name, stat.value) : null;
+        const currentMin = range ? range.min : 0;
+        const totalMin = getArtifactUpgradeCounts(artifact).min;
+        return 5 - (totalMin - currentMin);
+      }
+      function updateMainValueFromSubs(artifact) {
+        const name = artifact.main.name;
+        if (!name || !MAIN_STATS[name]) {
+          return false;
+        }
+        const { min } = getArtifactUpgradeCounts(artifact);
+        if (min < 0 || min >= MAIN_STATS[name].length) {
+          return false;
+        }
+        artifact.main.value = MAIN_STATS[name][min];
+        return true;
+      }
+      function updateArtifactField(slot, artifact, type, field, rawValue) {
+        if (type === "main") {
+          if (field === "name") {
+            const newName = String(rawValue);
+            if (!ARTIFACT_SLOTS[slot].includes(newName) || getUsedArtifactNames(artifact, "main").has(newName)) {
+              return false;
+            }
+            artifact.main.name = newName;
+            artifact.main.value = MAIN_STATS[newName][0];
+            updateMainValueFromSubs(artifact);
+            return true;
+          }
+          if (!artifact.main.name) {
+            return false;
+          }
+          const index = Number(rawValue);
+          const counts = getArtifactUpgradeCounts(artifact);
+          const values = MAIN_STATS[artifact.main.name];
+          if (!Number.isInteger(index) || index < counts.min || index > counts.max || !values || index >= values.length) {
+            return false;
+          }
+          artifact.main.value = values[index];
+          return true;
+        }
+        if (!ARTIFACT_SUB_TYPE_NAMES.includes(type)) {
+          return false;
+        }
+        if (field === "name") {
+          const newName = String(rawValue);
+          if (!SUB_STAT_NAMES.includes(newName) || getUsedArtifactNames(artifact, type).has(newName)) {
+            return false;
+          }
+          artifact[type].name = newName;
+          artifact[type].value = SUB_STATS[newName][0];
+          updateMainValueFromSubs(artifact);
+          return true;
+        }
+        const stat = artifact[type];
+        if (!stat.name) {
+          return false;
+        }
+        const index = Number(rawValue);
+        const values = SUB_STATS[stat.name];
+        if (!Number.isInteger(index) || index < 0 || index >= values.length) {
+          return false;
+        }
+        const newValue = values[index];
+        const range = getSubRange(stat.name, newValue);
+        const newMin = range ? range.min : 0;
+        const usable = getUsableSubUpgradeCount(artifact, type);
+        if (newMin > usable) {
+          return false;
+        }
+        stat.value = newValue;
+        updateMainValueFromSubs(artifact);
+        return true;
+      }
+      function getUsedArtifactNames(artifact, skipType) {
+        const used = new Set();
+        for (const type of ARTIFACT_TYPE_NAMES) {
+          if (type === skipType) {
+            continue;
+          }
+          const name = artifact[type] ? artifact[type].name : null;
+          if (name) {
+            used.add(name);
+          }
+        }
+        return used;
+      }
+      function getMainNameChoices(slot, artifact) {
+        const used = getUsedArtifactNames(artifact, "main");
+        return ARTIFACT_SLOTS[slot].filter((name) => !used.has(name));
+      }
+      function getSubNameChoices(artifact, type) {
+        const used = getUsedArtifactNames(artifact, type);
+        return SUB_STAT_NAMES.filter((name) => !used.has(name));
+      }
+      function calculateArtifactTotals(artifacts) {
+        const totals = {};
+        for (const name of ARTIFACT_SUM_STAT_NAMES) {
+          totals[name] = 0;
+        }
+        for (const slot of SLOT_NAMES) {
+          const artifact = artifacts[slot];
+          if (!isSlotEquipped(artifact)) {
+            continue;
+          }
+          for (const type of ARTIFACT_TYPE_NAMES) {
+            const stat = artifact[type];
+            if (!stat || !stat.name || stat.value === null || stat.value === undefined) {
+              continue;
+            }
+            if (Object.prototype.hasOwnProperty.call(totals, stat.name)) {
+              totals[stat.name] += Number(stat.value) || 0;
+            }
+          }
+        }
+        return totals;
+      }
+      function calculateFinalTotals(characterStats, weaponStats, artifactTotals) {
+        const finalStats = {};
+        for (const name of SUM_STAT_NAMES) {
+          finalStats[name] = 0;
+        }
+        const base = { 生命值: 0, 攻击力: 0, 防御力: 0 };
+        const bonus = { 生命值百分比: 0, 攻击力百分比: 0, 防御力百分比: 0 };
+        const addBaseSource = (stats) => {
+          for (const [name, rawValue] of Object.entries(stats || {})) {
+            const numeric = Number(rawValue);
+            const value = Number.isFinite(numeric) ? numeric : 0;
+            if (Object.prototype.hasOwnProperty.call(base, name)) {
+              base[name] += value;
+            } else if (Object.prototype.hasOwnProperty.call(bonus, name)) {
+              bonus[name] += value;
+            } else if (Object.prototype.hasOwnProperty.call(finalStats, name)) {
+              finalStats[name] += value;
+            }
+          }
+        };
+        addBaseSource(characterStats);
+        addBaseSource(weaponStats);
+        for (const [name, rawValue] of Object.entries(artifactTotals || {})) {
+          const numeric = Number(rawValue);
+          const value = Number.isFinite(numeric) ? numeric : 0;
+          if (Object.prototype.hasOwnProperty.call(bonus, name)) {
+            bonus[name] += value;
+          } else if (Object.prototype.hasOwnProperty.call(finalStats, name)) {
+            finalStats[name] += value;
+          }
+        }
+        finalStats["生命值"] += base["生命值"] * (1 + bonus["生命值百分比"] / 100);
+        finalStats["攻击力"] += base["攻击力"] * (1 + bonus["攻击力百分比"] / 100);
+        finalStats["防御力"] += base["防御力"] * (1 + bonus["防御力百分比"] / 100);
+        return finalStats;
+      }
+      function isPlainObject(value) {
+        return value !== null && typeof value === "object" && !Array.isArray(value);
+      }
+      function requireName(value, context) {
+        if (typeof value !== "string" || value.trim() === "") {
+          throw new Error(`${context} 必须是非空字符串。`);
+        }
+        return value.trim();
+      }
+      function readFiniteNumber(value, context) {
+        let numeric = NaN;
+        if (typeof value === "number") {
+          numeric = value;
+        } else if (typeof value === "string" && value.trim() !== "") {
+          numeric = Number(value);
+        }
+        if (!Number.isFinite(numeric)) {
+          throw new Error(`${context} 必须是有效数字。`);
+        }
+        return numeric;
+      }
+      function readNumberOrZero(value, context) {
+        if (value === undefined || value === null) {
+          return 0;
+        }
+        return readFiniteNumber(value, context);
+      }
+      function normalizeImportedStore(raw) {
+        if (!isPlainObject(raw)) {
+          throw new Error("JSON 顶层必须是一个对象。");
+        }
+        if (raw.version !== 1) {
+          throw new Error("仅支持 version 为 1 的数据文件。");
+        }
+        const characters = new Map();
+        const rawCharacters = raw.characters ?? [];
+        if (!Array.isArray(rawCharacters)) {
+          throw new Error("characters 必须是数组。");
+        }
+        rawCharacters.forEach((item, index) => {
+          if (!isPlainObject(item)) {
+            throw new Error(`characters[${index}] 必须是对象。`);
+          }
+          const name = requireName(item.name, `characters[${index}].name`);
+          if (characters.has(name)) {
+            throw new Error(`角色名称重复：「${name}」。`);
+          }
+          const rawStats = item.stats ?? {};
+          if (!isPlainObject(rawStats)) {
+            throw new Error(`角色「${name}」的 stats 必须是对象。`);
+          }
+          const stats = {};
+          for (const stat of CHARACTER_STAT_NAMES) {
+            stats[stat] = readNumberOrZero(rawStats[stat], `角色「${name}」的「${stat}」`);
+          }
+          characters.set(name, stats);
+        });
+        const weapons = new Map();
+        const rawWeapons = raw.weapons ?? [];
+        if (!Array.isArray(rawWeapons)) {
+          throw new Error("weapons 必须是数组。");
+        }
+        rawWeapons.forEach((item, index) => {
+          if (!isPlainObject(item)) {
+            throw new Error(`weapons[${index}] 必须是对象。`);
+          }
+          const name = requireName(item.name, `weapons[${index}].name`);
+          if (weapons.has(name)) {
+            throw new Error(`武器名称重复：「${name}」。`);
+          }
+          const rawStats = item.stats ?? {};
+          if (!isPlainObject(rawStats)) {
+            throw new Error(`武器「${name}」的 stats 必须是对象。`);
+          }
+          const stats = {};
+          for (const stat of WEAPON_STAT_NAMES) {
+            stats[stat] = readNumberOrZero(rawStats[stat], `武器「${name}」的「${stat}」`);
+          }
+          weapons.set(name, stats);
+        });
+        const artifactSets = new Map();
+        const rawSets = raw.artifactSets ?? [];
+        if (!Array.isArray(rawSets)) {
+          throw new Error("artifactSets 必须是数组。");
+        }
+        rawSets.forEach((item, index) => {
+          if (!isPlainObject(item)) {
+            throw new Error(`artifactSets[${index}] 必须是对象。`);
+          }
+          const name = requireName(item.name, `artifactSets[${index}].name`);
+          if (artifactSets.has(name)) {
+            throw new Error(`套装名称重复：「${name}」。`);
+          }
+          const artifactsInput = item.artifacts ?? {};
+          if (!isPlainObject(artifactsInput)) {
+            throw new Error(`套装「${name}」的 artifacts 必须是对象。`);
+          }
+          const artifacts = {};
+          for (const slot of SLOT_NAMES) {
+            const rawArtifact = artifactsInput[slot];
+            artifacts[slot] = rawArtifact === null || rawArtifact === undefined ? null : normalizeArtifact(rawArtifact, slot, name);
+          }
+          artifactSets.set(name, artifacts);
+        });
+        return { characters, weapons, artifactSets };
+      }
+      function normalizeArtifact(raw, slot, setName) {
+        if (!isPlainObject(raw)) {
+          throw new Error(`套装「${setName}」的「${slot}」必须是对象或 null。`);
+        }
+        const artifact = {};
+        const used = new Set();
+        for (const type of ARTIFACT_TYPE_NAMES) {
+          const rawStat = raw[type];
+          if (!isPlainObject(rawStat)) {
+            throw new Error(`套装「${setName}」的「${slot}」缺少 ${type} 词条。`);
+          }
+          const statName = requireName(rawStat.name, `套装「${setName}」的「${slot}」${type}.name`);
+          if (used.has(statName)) {
+            throw new Error(`套装「${setName}」的「${slot}」存在重复词条：「${statName}」。`);
+          }
+          if (type === "main") {
+            if (!ARTIFACT_SLOTS[slot].includes(statName)) {
+              throw new Error(`套装「${setName}」的「${slot}」主词条「${statName}」不适用于该部位。`);
+            }
+          } else if (!SUB_STAT_NAMES.includes(statName)) {
+            throw new Error(`套装「${setName}」的「${slot}」副词条「${statName}」无效。`);
+          }
+          const rawValue = readFiniteNumber(rawStat.value, `套装「${setName}」的「${slot}」${type}.value`);
+          let value;
+          if (type === "main") {
+            const optionIndex = findMainIndex(statName, rawValue);
+            if (optionIndex < 0) {
+              throw new Error(`套装「${setName}」的「${slot}」主词条「${statName}」数值无效：${rawValue}。`);
+            }
+            value = MAIN_STATS[statName][optionIndex];
+          } else {
+            const optionIndex = findSubIndex(statName, rawValue);
+            if (optionIndex < 0) {
+              throw new Error(`套装「${setName}」的「${slot}」副词条「${statName}」数值无效：${rawValue}。`);
+            }
+            value = SUB_STATS[statName][optionIndex];
+          }
+          artifact[type] = { name: statName, value };
+          used.add(statName);
+        }
+        return artifact;
+      }
+      function parseImportedText(text) {
+        let raw;
+        try {
+          raw = JSON.parse(text.charCodeAt(0) === 0xfeff ? text.slice(1) : text);
+        } catch (error) {
+          throw new Error("文件内容不是有效的 JSON。");
+        }
+        return normalizeImportedStore(raw);
+      }
+      function buildExportData(store) {
+        return {
+          version: 1,
+          characters: [...store.characters].map(([name, stats]) => ({
+            name,
+            stats: pickOrderedStats(stats, CHARACTER_STAT_NAMES),
+          })),
+          weapons: [...store.weapons].map(([name, stats]) => ({
+            name,
+            stats: pickOrderedStats(stats, WEAPON_STAT_NAMES),
+          })),
+          artifactSets: [...store.artifactSets].map(([name, artifacts]) => {
+            const slots = {};
+            for (const slot of SLOT_NAMES) {
+              slots[slot] = isSlotEquipped(artifacts[slot]) ? cloneArtifact(artifacts[slot]) : null;
+            }
+            return { name, artifacts: slots };
+          }),
+        };
+      }
+      const state = {
+        store: createInitialStore(),
+        character: {
+          name: "",
+          original: null,
+          stats: createZeroStats(CHARACTER_STAT_NAMES),
+          dirty: false,
+        },
+        weapon: {
+          name: "",
+          original: null,
+          stats: createZeroStats(WEAPON_STAT_NAMES),
+          dirty: false,
+        },
+        artifactSet: {
+          name: "",
+          original: null,
+          artifacts: createBlankArtifactSetDraft(),
+          dirty: false,
+        },
+        ui: {
+          tab: "panel",
+        },
+      };
+      const combos = { character: null, weapon: null, set: null };
+      const panelEls = {};
+      const recordEls = {};
+      const artifactEls = {};
+      const navInner = document.getElementById("primary-nav-inner");
+      const fileInput = document.getElementById("file-input");
+      function escapeHtml(value) {
+        return String(value).replace(/[&<>"']/g, (character) => {
+          const entities = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
+          return entities[character];
+        });
+      }
+      const dialogEl = document.getElementById("app-dialog");
+      const dialogTitle = document.getElementById("dialog-title");
+      const dialogDesc = document.getElementById("dialog-desc");
+      const dialogCancel = document.getElementById("dialog-cancel");
+      const dialogConfirm = document.getElementById("dialog-confirm");
+      const dialogFooter = document.getElementById("dialog-footer");
+      const dialogCheckWrap = document.getElementById("dialog-check-wrap");
+      const dialogCheck = document.getElementById("dialog-check");
+      const dialogCheckTitle = document.getElementById("dialog-check-title");
+      const dialogCheckDesc = document.getElementById("dialog-check-desc");
+      let dialogState = null;
+      function openDialog(options) {
+        const { title, description = "", confirmLabel = "确定", cancelLabel = "取消", tone = "default", showCancel = true, checkbox = null } = options;
+        if (dialogState) {
+          return Promise.resolve({ confirmed: false, checked: false });
+        }
+        return new Promise((resolve) => {
+          dialogState = { resolve };
+          dialogTitle.textContent = title;
+          dialogDesc.textContent = description;
+          dialogDesc.hidden = description === "";
+          dialogCancel.hidden = !showCancel;
+          dialogCancel.textContent = cancelLabel;
+          dialogConfirm.textContent = confirmLabel;
+          dialogConfirm.className = `btn ${tone === "danger" ? "btn-danger-solid" : tone === "primary" ? "btn-primary" : ""}`.trim();
+          dialogFooter.classList.toggle("is-single", !showCancel);
+          if (checkbox) {
+            dialogCheckWrap.hidden = false;
+            dialogCheck.checked = Boolean(checkbox.checked);
+            dialogCheckTitle.textContent = checkbox.title || "";
+            dialogCheckDesc.textContent = checkbox.description || "";
+            dialogCheckDesc.hidden = !checkbox.description;
+          } else {
+            dialogCheckWrap.hidden = true;
+            dialogCheck.checked = false;
+          }
+          dialogEl.showModal();
+          const target = showCancel ? dialogCancel : dialogConfirm;
+          requestAnimationFrame(() => {
+            if (dialogEl.open) {
+              target.focus();
+            }
+          });
+        });
+      }
+      function finishDialog(confirmed) {
+        if (!dialogState) {
+          return;
+        }
+        const result = {
+          confirmed,
+          checked: !dialogCheckWrap.hidden && dialogCheck.checked,
+        };
+        const pending = dialogState;
+        dialogState = null;
+        if (dialogEl.open) {
+          dialogEl.close();
+        }
+        pending.resolve(result);
+      }
+      dialogCancel.addEventListener("click", () => finishDialog(false));
+      dialogConfirm.addEventListener("click", () => finishDialog(true));
+      dialogEl.addEventListener("cancel", (event) => {
+        event.preventDefault();
+        finishDialog(false);
+      });
+      dialogEl.addEventListener("close", () => {
+        if (dialogState) {
+          const pending = dialogState;
+          dialogState = null;
+          pending.resolve({ confirmed: false, checked: false });
+        }
+      });
+      dialogEl.addEventListener("click", (event) => {
+        if (event.target === dialogEl) {
+          finishDialog(false);
+        }
+      });
+      function alertDialog(title, description) {
+        return openDialog({
+          title,
+          description,
+          confirmLabel: "知道了",
+          tone: "primary",
+          showCancel: false,
+        });
+      }
+      function replaceNamedRecord(map, oldKey, newKey, value) {
+        if (!oldKey || oldKey === newKey || !map.has(oldKey)) {
+          map.set(newKey, value);
+          return;
+        }
+        const entries = [...map.entries()];
+        map.clear();
+        for (const [key, entryValue] of entries) {
+          if (key === oldKey) {
+            map.set(newKey, value);
+          } else if (key !== newKey) {
+            map.set(key, entryValue);
+          }
+        }
+      }
+      function showToast(message, options = {}) {
+        const { tone = "default", action = null } = options;
+        const region = document.getElementById("toast-region");
+        while (region.children.length >= 3) {
+          region.firstElementChild.remove();
+        }
+        const toast = document.createElement("div");
+        toast.className = `toast toast-${tone}`;
+        toast.setAttribute("role", tone === "danger" ? "alert" : "status");
+        const messageEl = document.createElement("span");
+        messageEl.className = "toast-message";
+        messageEl.textContent = message;
+        toast.append(messageEl);
+        let timer = null;
+        let closed = false;
+        function dismiss() {
+          if (closed) {
+            return;
+          }
+          closed = true;
+          window.clearTimeout(timer);
+          toast.classList.add("is-leaving");
+          window.setTimeout(() => toast.remove(), 180);
+        }
+        if (action) {
+          const actionButton = document.createElement("button");
+          actionButton.type = "button";
+          actionButton.className = "toast-action";
+          actionButton.textContent = action.label;
+          actionButton.addEventListener("click", () => {
+            dismiss();
+            if (typeof action.onClick === "function") {
+              action.onClick();
+            }
+          });
+          toast.append(actionButton);
+        }
+        const closeButton = document.createElement("button");
+        closeButton.type = "button";
+        closeButton.className = "toast-close";
+        closeButton.textContent = "关闭";
+        closeButton.setAttribute("aria-label", "关闭通知");
+        closeButton.addEventListener("click", dismiss);
+        toast.append(closeButton);
+        function startTimer() {
+          window.clearTimeout(timer);
+          timer = window.setTimeout(dismiss, action ? 6500 : 4500);
+        }
+        function stopTimer() {
+          window.clearTimeout(timer);
+        }
+        toast.addEventListener("pointerenter", stopTimer);
+        toast.addEventListener("pointerleave", startTimer);
+        toast.addEventListener("focusin", stopTimer);
+        toast.addEventListener("focusout", startTimer);
+        region.append(toast);
+        startTimer();
+        return toast;
+      }
+      function createCombobox(config) {
+        const { mount, id, placeholder, emptyText, noMatchText, onChange, onInput } = config;
+        mount.classList.add("combo");
+        mount.innerHTML = `<div class="combo-control"><input class="input combo-input" id="${id}" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="${id}-list" aria-haspopup="listbox" autocomplete="off" spellcheck="false" placeholder="${escapeHtml(placeholder)}" /><button class="combo-toggle" type="button" tabindex="-1" aria-label="显示选项">选择</button></div><ul class="combo-list" id="${id}-list" role="listbox" hidden></ul>`;
+        const input = mount.querySelector(".combo-input");
+        const toggle = mount.querySelector(".combo-toggle");
+        const list = mount.querySelector(".combo-list");
+        let options = [];
+        let visible = [];
+        let isOpen = false;
+        let activeIndex = -1;
+        let filtering = false;
+        function optionId(index) {
+          return `${id}-opt-${index}`;
+        }
+        function updateActive() {
+          for (const option of list.querySelectorAll(".combo-option")) {
+            option.classList.toggle("is-active", Number(option.dataset.index) === activeIndex);
+          }
+          if (activeIndex >= 0 && visible[activeIndex] !== undefined) {
+            input.setAttribute("aria-activedescendant", optionId(activeIndex));
+            const activeEl = list.querySelector(`[data-index="${activeIndex}"]`);
+            if (activeEl) {
+              const top = activeEl.offsetTop;
+              const bottom = top + activeEl.offsetHeight;
+              if (top < list.scrollTop) {
+                list.scrollTop = Math.max(0, top - 4);
+              } else if (bottom > list.scrollTop + list.clientHeight) {
+                list.scrollTop = bottom - list.clientHeight + 4;
+              }
+            }
+          } else {
+            input.removeAttribute("aria-activedescendant");
+          }
+        }
+        function renderList(filter) {
+          const query = filter ? input.value.trim().toLowerCase() : "";
+          visible = query ? options.filter((name) => name.toLowerCase().includes(query)) : options.slice();
+          if (visible.length === 0) {
+            list.innerHTML = `<li class="combo-empty" role="presentation">${escapeHtml(query ? noMatchText : emptyText)}</li>`;
+            activeIndex = -1;
+          } else {
+            const current = input.value.trim();
+            list.innerHTML = visible.map((name, index) => `<li class="combo-option" id="${optionId(index)}" role="option" data-index="${index}" aria-selected="${name === current ? "true" : "false"}"><span class="combo-option-label">${escapeHtml(name)}</span></li>`).join("");
+          }
+          updateActive();
+        }
+        function openList(mode) {
+          filtering = mode === "filter";
+          if (filtering) {
+            const query = input.value.trim().toLowerCase();
+            if (query !== "" && !options.some((name) => name.toLowerCase().includes(query))) {
+              if (isOpen) {
+                closeList();
+              }
+              return;
+            }
+          }
+          isOpen = true;
+          mount.classList.add("is-open");
+          list.hidden = false;
+          list.classList.remove("is-above");
+          input.setAttribute("aria-expanded", "true");
+          toggle.textContent = "收起";
+          toggle.setAttribute("aria-label", "收起选项");
+          renderList(filtering);
+          if (visible.length > 0) {
+            if (mode === "filter") {
+              if (input.value.trim() === "") {
+                activeIndex = -1;
+              } else {
+                const exact = visible.findIndex((name) => name === input.value.trim());
+                activeIndex = exact >= 0 ? exact : 0;
+              }
+            } else if (mode === "down") {
+              const exact = visible.findIndex((name) => name === input.value.trim());
+              activeIndex = exact >= 0 ? exact : 0;
+            } else if (mode === "up") {
+              activeIndex = visible.length - 1;
+            } else {
+              activeIndex = -1;
+            }
+          } else {
+            activeIndex = -1;
+          }
+          updateActive();
+          document.addEventListener("click", handleOutside, true);
+          const rect = input.getBoundingClientRect();
+          const spaceBelow = window.innerHeight - rect.bottom;
+          const needed = Math.min(list.scrollHeight, 244) + 8;
+          if (spaceBelow < needed && rect.top > spaceBelow) {
+            list.classList.add("is-above");
+          }
+        }
+        function closeList() {
+          if (!isOpen) {
+            return;
+          }
+          isOpen = false;
+          mount.classList.remove("is-open");
+          list.hidden = true;
+          input.setAttribute("aria-expanded", "false");
+          toggle.textContent = "选择";
+          toggle.setAttribute("aria-label", "显示选项");
+          input.removeAttribute("aria-activedescendant");
+          activeIndex = -1;
+          document.removeEventListener("click", handleOutside, true);
+        }
+        function handleOutside(event) {
+          if (!mount.contains(event.target)) {
+            closeList();
+          }
+        }
+        function moveActive(delta) {
+          if (visible.length === 0) {
+            activeIndex = -1;
+            updateActive();
+            return;
+          }
+          if (activeIndex < 0) {
+            activeIndex = delta > 0 ? 0 : visible.length - 1;
+          } else {
+            activeIndex = (activeIndex + delta + visible.length) % visible.length;
+          }
+          updateActive();
+        }
+        function choose(index) {
+          const value = visible[index];
+          if (value === undefined) {
+            return;
+          }
+          input.value = value;
+          closeList();
+          if (typeof onChange === "function") {
+            onChange(value);
+          }
+        }
+        input.addEventListener("input", () => {
+          if (typeof onInput === "function") {
+            onInput(input.value);
+          }
+          openList("filter");
+        });
+        input.addEventListener("keydown", (event) => {
+          if (event.isComposing || event.keyCode === 229) {
+            return;
+          }
+          if (event.key === "ArrowDown") {
+            event.preventDefault();
+            if (!isOpen) {
+              openList("down");
+            } else {
+              moveActive(1);
+            }
+          } else if (event.key === "ArrowUp") {
+            event.preventDefault();
+            if (!isOpen) {
+              openList("up");
+            } else {
+              moveActive(-1);
+            }
+          } else if (event.key === "Enter") {
+            if (isOpen) {
+              event.preventDefault();
+              if (activeIndex >= 0) {
+                choose(activeIndex);
+              } else {
+                closeList();
+              }
+            }
+          } else if (event.key === "Escape") {
+            if (isOpen) {
+              event.preventDefault();
+              closeList();
+            }
+          } else if (event.key === "Tab") {
+            closeList();
+          } else if (event.key === "Home" && isOpen) {
+            event.preventDefault();
+            if (visible.length > 0) {
+              activeIndex = 0;
+              updateActive();
+            }
+          } else if (event.key === "End" && isOpen) {
+            event.preventDefault();
+            if (visible.length > 0) {
+              activeIndex = visible.length - 1;
+              updateActive();
+            }
+          }
+        });
+        input.addEventListener("click", () => {
+          if (!isOpen || filtering) {
+            openList("all");
+          }
+        });
+        toggle.addEventListener("click", () => {
+          if (window.matchMedia("(pointer: fine)").matches) {
+            input.focus({ preventScroll: true });
+          }
+          if (isOpen) {
+            closeList();
+          } else {
+            openList("all");
+          }
+        });
+        list.addEventListener("pointerdown", (event) => {
+          if (event.target.closest(".combo-option")) {
+            event.preventDefault();
+          }
+        });
+        list.addEventListener("click", (event) => {
+          const option = event.target.closest(".combo-option");
+          if (!option) {
+            return;
+          }
+          choose(Number(option.dataset.index));
+        });
+        return {
+          setOptions(items) {
+            options = [...items];
+            if (isOpen) {
+              closeList();
+            }
+          },
+          setValue(value) {
+            input.value = value ?? "";
+          },
+          getValue() {
+            return input.value;
+          },
+          focus() {
+            input.focus({ preventScroll: true });
+          },
+          close() {
+            closeList();
+          },
+        };
+      }
+      function isStoreEmpty(store = state.store) {
+        return store.characters.size === 0 && store.weapons.size === 0 && store.artifactSets.size === 0;
+      }
+      function buildNav() {
+        navInner.innerHTML = TABS.map((tab) => `<button class="nav-tab" type="button" role="tab" id="tab-${tab.id}" aria-controls="view-${tab.id}" aria-selected="false" tabindex="-1" aria-label="${tab.label}" data-tab="${tab.id}"><span class="nav-label">${tab.label}</span><span class="nav-label-short">${tab.short}</span></button>`).join("");
+        navInner.addEventListener("click", (event) => {
+          const tabButton = event.target.closest("[data-tab]");
+          if (!tabButton) {
+            return;
+          }
+          activateTab(tabButton.dataset.tab);
+        });
+        navInner.addEventListener("keydown", (event) => {
+          const current = event.target.closest('[role="tab"]');
+          if (!current) {
+            return;
+          }
+          const currentIndex = TABS.findIndex((tab) => tab.id === current.dataset.tab);
+          let nextIndex = currentIndex;
+          if (event.key === "ArrowRight") {
+            nextIndex = (currentIndex + 1) % TABS.length;
+          } else if (event.key === "ArrowLeft") {
+            nextIndex = (currentIndex - 1 + TABS.length) % TABS.length;
+          } else if (event.key === "Home") {
+            nextIndex = 0;
+          } else if (event.key === "End") {
+            nextIndex = TABS.length - 1;
+          } else {
+            return;
+          }
+          event.preventDefault();
+          const nextTab = TABS[nextIndex];
+          activateTab(nextTab.id);
+          document.getElementById(`tab-${nextTab.id}`).focus({ preventScroll: true });
+        });
+      }
+      function activateTab(tabId, options = {}) {
+        const tab = TABS.find((item) => item.id === tabId) || TABS[0];
+        state.ui.tab = tab.id;
+        for (const item of TABS) {
+          const button = document.getElementById(`tab-${item.id}`);
+          const view = document.getElementById(`view-${item.id}`);
+          const selected = item.id === tab.id;
+          button.setAttribute("aria-selected", String(selected));
+          button.tabIndex = selected ? 0 : -1;
+          view.hidden = !selected;
+        }
+        renderActiveTab();
+        if (options.scroll !== false) {
+          window.scrollTo(0, 0);
+        }
+      }
+      function renderActiveTab() {
+        const renderers = {
+          panel: renderPanelView,
+          character: () => renderRecordView("character"),
+          weapon: () => renderRecordView("weapon"),
+          artifacts: renderArtifactsView,
+        };
+        const render = renderers[state.ui.tab] || renderers.panel;
+        render();
+      }
+      function isValidStatInput(raw) {
+        return raw === "" || (raw.length <= 8 && /^-?(0(\.\d*)?|[1-9]\d*(\.\d*)?)$/.test(raw));
+      }
+      function readoutRowMarkup(label, valueHtml) {
+        return `<div class="readout-row"><span class="field-label">${label}</span><span class="readout-value">${valueHtml}</span></div>`;
+      }
+      function cardHeaderMarkup(id, title) {
+        return `<header class="card-header"><div class="card-heading"><h2 class="card-title" id="${id}">${title}</h2></div></header>`;
+      }
+      function cardSectionMarkup(options) {
+        const className = options.className ? `card ${options.className}` : "card";
+        return `<section class="${className}" aria-labelledby="${options.id}">${cardHeaderMarkup(options.id, options.title)}<div class="card-body">${options.body}</div></section>`;
+      }
+      function recordCardMarkup(kind, label, options = {}) {
+        const disabled = options.deleteDisabled ? " disabled" : "";
+        return `<section class="card record-card" aria-label="${label}选择与操作">
+  <div class="card-body record-body">
+    <div class="field field-picker"><label class="field-label" for="${kind}-combo-input">${label}</label><div id="${kind}-combo"></div></div>
+    <div class="record-actions"><span class="badge badge-attention" id="${kind}-dirty" hidden>未保存</span><div class="record-actions-group"><button class="btn btn-sm" type="button" data-action="new-${kind}" aria-label="新建${label}">新建${label}</button><button class="btn btn-sm btn-danger" id="${kind}-delete" type="button" data-action="delete-${kind}"${disabled}>删除${label}</button><button class="btn btn-sm btn-primary" type="button" data-action="save-${kind}">保存${label}</button></div></div>
+  </div>
+</section>`;
+      }
+      function finalStatMarkup(stat) {
+        const unit = PERCENT_STAT_NAMES.has(stat) ? '<span class="stat-unit">%</span>' : "";
+        return readoutRowMarkup(stat, `<span data-final-stat="${stat}">0</span>${unit}`);
+      }
+      function statFieldMarkup(kind, stat, index) {
+        const percent = PERCENT_STAT_NAMES.has(stat);
+        const id = `${kind === "character" ? "char" : "weapon"}-stat-${index}`;
+        const suffix = percent ? '<span class="input-suffix" aria-hidden="true">%</span>' : "";
+        return `<label class="field" for="${id}"><span class="field-label">${stat}</span><span class="input-affix${percent ? " has-suffix" : ""}"><input class="input" id="${id}" type="text" inputmode="decimal" enterkeyhint="done" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="8" value="0" data-stat-input data-kind="${kind}" data-stat="${stat}" />${suffix}</span></label>`;
+      }
+      function buildPanelView() {
+        const view = document.getElementById("view-panel");
+        const finalRows = SUM_STAT_NAMES.map((stat) => finalStatMarkup(stat)).join("");
+        view.innerHTML = `<div class="page-stack">
+  ${cardSectionMarkup({ id: "overview-title", title: "当前配置", body: '<div class="overview-grid" id="overview-grid"></div>' })}
+  ${cardSectionMarkup({ id: "final-title", title: "角色最终面板", className: "final-card", body: `<div class="readout-grid" id="final-grid">${finalRows}</div>` })}
+</div>`;
+        panelEls.finalGrid = document.getElementById("final-grid");
+        panelEls.overviewGrid = document.getElementById("overview-grid");
+      }
+      function buildRecordView(kind) {
+        const def = STAT_RECORD_DEFS[kind];
+        const view = document.getElementById(`view-${kind}`);
+        const fields = def.stats.map((stat, index) => statFieldMarkup(kind, stat, index)).join("");
+        view.innerHTML = `<div class="page-stack">
+  ${recordCardMarkup(kind, def.label)}
+  ${cardSectionMarkup({ id: `${kind}-stats-title`, title: def.panelTitle, className: `stat-card ${kind}-card`, body: `<div class="field-grid" id="${kind}-fields">${fields}</div>` })}
+</div>`;
+        recordEls[kind] = {
+          fields: document.getElementById(`${kind}-fields`),
+          dirty: document.getElementById(`${kind}-dirty`),
+          deleteButton: document.getElementById(`${kind}-delete`),
+        };
+        combos[kind] = createCombobox({
+          mount: document.getElementById(`${kind}-combo`),
+          id: `${kind}-combo-input`,
+          placeholder: `选择或输入${def.label}名`,
+          emptyText: `暂无已保存的${def.label}`,
+          noMatchText: `没有匹配的${def.label}`,
+          onChange: (name) => handleRecordSelect(kind, name),
+          onInput: (value) => handleRecordNameInput(kind, value),
+        });
+        bindStatGrid(recordEls[kind].fields);
+      }
+      function bindStatGrid(container) {
+        container.addEventListener("input", handleStatInput);
+        container.addEventListener("compositionstart", (event) => {
+          const input = event.target.closest("[data-stat-input]");
+          if (input) {
+            input.dataset.composing = "1";
+          }
+        });
+        container.addEventListener("compositionend", (event) => {
+          const input = event.target.closest("[data-stat-input]");
+          if (!input) {
+            return;
+          }
+          delete input.dataset.composing;
+          applyStatInput(input);
+        });
+        container.addEventListener("focusout", handleStatBlur);
+        container.addEventListener("keydown", (event) => {
+          if (event.key === "Enter" && !event.isComposing) {
+            const input = event.target.closest("[data-stat-input]");
+            if (input) {
+              event.preventDefault();
+              input.blur();
+            }
+          }
+        });
+      }
+      function handleStatInput(event) {
+        const input = event.target.closest("[data-stat-input]");
+        if (!input || event.isComposing || input.dataset.composing === "1") {
+          return;
+        }
+        applyStatInput(input);
+      }
+      function applyStatInput(input) {
+        const raw = input.value;
+        if (!isValidStatInput(raw)) {
+          input.value = input.dataset.raw ?? "0";
+          return;
+        }
+        input.dataset.raw = raw;
+        const kind = input.dataset.kind;
+        const draft = state[kind];
+        draft.stats[input.dataset.stat] = formatNumber(raw);
+        if (!draft.dirty) {
+          draft.dirty = true;
+          updateRecordMeta(kind);
+        }
+        renderFinalStats();
+      }
+      function handleStatBlur(event) {
+        const input = event.target.closest("[data-stat-input]");
+        if (!input) {
+          return;
+        }
+        const draft = state[input.dataset.kind];
+        delete input.dataset.composing;
+        const normalized = String(draft.stats[input.dataset.stat] ?? 0);
+        input.value = normalized;
+        input.dataset.raw = normalized;
+      }
+      function getRecordStore(kind) {
+        return state.store[STAT_RECORD_DEFS[kind].storeKey];
+      }
+      function createRecordDraft(kind, name = "") {
+        const def = STAT_RECORD_DEFS[kind];
+        const store = getRecordStore(kind);
+        if (name && store.has(name)) {
+          return { name, original: name, stats: pickOrderedStats(store.get(name), def.stats), dirty: false };
+        }
+        return { name: "", original: null, stats: createZeroStats(def.stats), dirty: false };
+      }
+      function getRecordNameInput(kind) {
+        const combo = combos[kind];
+        return (combo ? combo.getValue() : state[kind].name).trim();
+      }
+      function getSavedRecordTarget(kind) {
+        const draft = state[kind];
+        const store = getRecordStore(kind);
+        if (draft.original && store.has(draft.original)) {
+          return draft.original;
+        }
+        const typed = getRecordNameInput(kind);
+        return typed && store.has(typed) ? typed : null;
+      }
+      function hasDraftNameChanges(draft) {
+        const name = draft.name.trim();
+        return draft.original ? name !== draft.original : name !== "";
+      }
+      function hasRecordChanges(kind) {
+        const draft = state[kind];
+        return draft.dirty || hasDraftNameChanges(draft);
+      }
+      function updateRecordMeta(kind) {
+        recordEls[kind].dirty.hidden = !hasRecordChanges(kind);
+        recordEls[kind].deleteButton.disabled = !getSavedRecordTarget(kind);
+      }
+      function syncRecordInputs(kind) {
+        const draft = state[kind];
+        for (const input of recordEls[kind].fields.querySelectorAll("[data-stat-input]")) {
+          const value = String(draft.stats[input.dataset.stat] ?? 0);
+          input.value = value;
+          input.dataset.raw = value;
+          delete input.dataset.composing;
+        }
+      }
+      function syncRecordPanel(kind) {
+        syncRecordInputs(kind);
+        combos[kind].setValue(state[kind].name);
+        updateRecordMeta(kind);
+      }
+      function renderRecordView(kind) {
+        combos[kind].setOptions([...getRecordStore(kind).keys()]);
+        syncRecordInputs(kind);
+        updateRecordMeta(kind);
+      }
+      function renderFinalStats() {
+        if (!panelEls.finalGrid) {
+          return;
+        }
+        const artifactTotals = calculateArtifactTotals(state.artifactSet.artifacts);
+        const finalTotals = calculateFinalTotals(state.character.stats, state.weapon.stats, artifactTotals);
+        for (const element of panelEls.finalGrid.querySelectorAll("[data-final-stat]")) {
+          const stat = element.dataset.finalStat;
+          element.textContent = String(formatNumber(finalTotals[stat], 1));
+        }
+      }
+      function draftStatusText(name, dirty, exists) {
+        if (dirty) {
+          return "有未保存的修改";
+        }
+        return name !== "" && exists ? "已保存" : "尚未保存";
+      }
+      function overviewItemMarkup(tab, label, value, meta) {
+        return `<button class="tile-button overview-item" type="button" data-action="go-tab" data-tab="${tab}">
+    <span class="overview-head"><span class="overview-label">${label}</span><span class="overview-arrow" aria-hidden="true">→</span></span>
+    <span class="overview-value">${escapeHtml(value)}</span>
+    <span class="overview-meta">${meta}</span>
+  </button>`;
+      }
+      function renderPanelOverview() {
+        if (!panelEls.overviewGrid) {
+          return;
+        }
+        const characterName = state.character.name.trim();
+        const characterStatus = draftStatusText(characterName, hasRecordChanges("character"), state.store.characters.has(characterName));
+        const weaponName = state.weapon.name.trim();
+        const weaponStatus = draftStatusText(weaponName, hasRecordChanges("weapon"), state.store.weapons.has(weaponName));
+        const setName = state.artifactSet.name.trim();
+        const setStatus = draftStatusText(setName, hasSetChanges(), state.store.artifactSets.has(setName));
+        let equippedCount = 0;
+        for (const slot of SLOT_NAMES) {
+          if (isSlotEquipped(state.artifactSet.artifacts[slot])) {
+            equippedCount += 1;
+          }
+        }
+        panelEls.overviewGrid.innerHTML = [overviewItemMarkup("character", "角色", characterName || "未命名角色", characterStatus), overviewItemMarkup("weapon", "武器", weaponName || "未命名武器", weaponStatus), overviewItemMarkup("artifacts", "圣遗物", setName || "未命名套装", `已装备 ${equippedCount}/5 · ${setStatus}`)].join("");
+      }
+      function renderPanelView() {
+        renderFinalStats();
+        renderPanelOverview();
+      }
+      function handleRecordNameInput(kind, value) {
+        state[kind].name = value;
+        updateRecordMeta(kind);
+      }
+      async function handleRecordSelect(kind, name) {
+        const def = STAT_RECORD_DEFS[kind];
+        const draft = state[kind];
+        const store = getRecordStore(kind);
+        const combo = combos[kind];
+        if (!store.has(name)) {
+          combo.setValue(draft.name);
+          updateRecordMeta(kind);
+          return;
+        }
+        if (draft.dirty) {
+          const result = await openDialog({
+            title: "放弃未保存的修改？",
+            description: `当前${def.label}${draft.name.trim() ? `「${draft.name.trim()}」` : "草稿"}有尚未保存的修改，切换后将丢失。`,
+            confirmLabel: "放弃并切换",
+            tone: "danger",
+          });
+          if (!result.confirmed) {
+            combo.setValue(draft.name);
+            updateRecordMeta(kind);
+            return;
+          }
+        }
+        state[kind] = createRecordDraft(kind, name);
+        syncRecordPanel(kind);
+        renderFinalStats();
+      }
+      async function startNewRecord(kind) {
+        const def = STAT_RECORD_DEFS[kind];
+        const draft = state[kind];
+        if (draft.dirty) {
+          const result = await openDialog({
+            title: `新建${def.label}`,
+            description: `当前${def.label}${draft.name.trim() ? `「${draft.name.trim()}」` : "草稿"}有未保存的修改，新建后将丢失。`,
+            confirmLabel: "放弃并新建",
+            tone: "danger",
+          });
+          if (!result.confirmed) {
+            return;
+          }
+        }
+        state[kind] = createRecordDraft(kind);
+        syncRecordPanel(kind);
+        renderFinalStats();
+        combos[kind].focus();
+      }
+      async function saveRecord(kind) {
+        const def = STAT_RECORD_DEFS[kind];
+        const store = getRecordStore(kind);
+        const draft = state[kind];
+        const name = getRecordNameInput(kind);
+        if (!name) {
+          showToast(`请先输入${def.label}名称。`, { tone: "danger" });
+          combos[kind].focus();
+          return;
+        }
+        const original = draft.original && store.has(draft.original) ? draft.original : null;
+        const renaming = Boolean(original && original !== name);
+        const overwriting = store.has(name) && name !== original;
+        if (overwriting) {
+          const result = await openDialog({
+            title: renaming ? `重命名并覆盖已保存的${def.label}？` : `覆盖已保存的${def.label}？`,
+            description: renaming ? `已存在名为「${name}」的${def.label}。将「${original}」重命名为「${name}」后，会用当前面板数据覆盖原有配置。` : `已存在名为「${name}」的${def.label}，保存后将用当前面板数据覆盖原有配置。`,
+            confirmLabel: renaming ? "重命名并覆盖" : "覆盖保存",
+            tone: "danger",
+          });
+          if (!result.confirmed) {
+            return;
+          }
+        }
+        replaceNamedRecord(store, original, name, pickOrderedStats(draft.stats, def.stats));
+        draft.name = name;
+        draft.original = name;
+        draft.dirty = false;
+        combos[kind].setOptions([...store.keys()]);
+        syncRecordPanel(kind);
+        renderFinalStats();
+        renderPanelOverview();
+        let message = `已保存${def.label}「${name}」`;
+        if (renaming) {
+          message = `已将${def.label}「${original}」重命名为「${name}」`;
+        } else if (overwriting) {
+          message = `已更新${def.label}「${name}」`;
+        }
+        showToast(message, { tone: "success" });
+      }
+      async function deleteRecord(kind) {
+        const def = STAT_RECORD_DEFS[kind];
+        const store = getRecordStore(kind);
+        const target = getSavedRecordTarget(kind);
+        if (!target) {
+          const typed = getRecordNameInput(kind);
+          showToast(typed ? `未找到已保存的${def.label}「${typed}」。` : `请先输入要删除的${def.label}名称。`, { tone: "danger" });
+          return;
+        }
+        const result = await openDialog({
+          title: `删除${def.label}`,
+          description: `确定要删除已保存的${def.label}「${target}」吗？当前面板会同时清空。`,
+          confirmLabel: `删除${def.label}`,
+          tone: "danger",
+        });
+        if (!result.confirmed) {
+          return;
+        }
+        store.delete(target);
+        state[kind] = createRecordDraft(kind);
+        combos[kind].setOptions([...store.keys()]);
+        syncRecordPanel(kind);
+        renderFinalStats();
+        renderPanelOverview();
+        showToast(`已删除${def.label}「${target}」`, { tone: "success" });
+      }
+      function buildArtifactsView() {
+        const view = document.getElementById("view-artifacts");
+        const summaryRows = ARTIFACT_SUM_STAT_NAMES.map((stat) => readoutRowMarkup(stat, `<span data-summary-stat="${stat}">0</span>`)).join("");
+        const summaryBody = `<div class="readout-grid" id="artifact-summary">${summaryRows}</div>`;
+        view.innerHTML = `<div class="page-stack">
+  ${recordCardMarkup("set", "套装", { deleteDisabled: true })}
+  <div class="slot-grid" id="artifact-slots"></div>
+  ${cardSectionMarkup({ id: "artifact-summary-title", title: "圣遗物总面板", className: "summary-card", body: summaryBody })}
+</div>`;
+        artifactEls.setDirty = document.getElementById("set-dirty");
+        artifactEls.deleteButton = document.getElementById("set-delete");
+        artifactEls.slots = document.getElementById("artifact-slots");
+        artifactEls.summaryGrid = document.getElementById("artifact-summary");
+        combos.set = createCombobox({
+          mount: document.getElementById("set-combo"),
+          id: "set-combo-input",
+          placeholder: "选择或输入套装名",
+          emptyText: "暂无已保存的套装",
+          noMatchText: "没有匹配的套装",
+          onChange: handleSetSelect,
+          onInput: handleSetNameInput,
+        });
+        artifactEls.slots.addEventListener("change", handleArtifactSlotChange);
+      }
+      function loadArtifactSetIntoDraft(name) {
+        const stored = state.store.artifactSets.get(name);
+        if (!stored) {
+          return;
+        }
+        const artifacts = {};
+        for (const slot of SLOT_NAMES) {
+          artifacts[slot] = stored[slot] ? cloneArtifact(stored[slot]) : null;
+        }
+        state.artifactSet = { name, original: name, artifacts, dirty: false };
+      }
+      function renderArtifactsView() {
+        combos.set.setOptions([...state.store.artifactSets.keys()]);
+        syncSetToolbar();
+        renderArtifactSlots();
+        renderArtifactSummary();
+      }
+      function getSetNameInput() {
+        return (combos.set ? combos.set.getValue() : state.artifactSet.name).trim();
+      }
+      function getSavedSetTarget() {
+        if (state.artifactSet.original && state.store.artifactSets.has(state.artifactSet.original)) {
+          return state.artifactSet.original;
+        }
+        const typed = getSetNameInput();
+        return typed && state.store.artifactSets.has(typed) ? typed : null;
+      }
+      function hasSetChanges() {
+        return state.artifactSet.dirty || hasDraftNameChanges(state.artifactSet);
+      }
+      function syncSetToolbar() {
+        artifactEls.setDirty.hidden = !hasSetChanges();
+        artifactEls.deleteButton.disabled = !getSavedSetTarget();
+      }
+      function renderArtifactSummary() {
+        const totals = calculateArtifactTotals(state.artifactSet.artifacts);
+        for (const element of artifactEls.summaryGrid.querySelectorAll("[data-summary-stat]")) {
+          const stat = element.dataset.summaryStat;
+          element.textContent = formatTotalValue(stat, totals[stat]);
+        }
+      }
+      function levelBadgeMarkup(artifact) {
+        return `<span class="level-badge">+${getArtifactLevel(artifact)}</span>`;
+      }
+      function artifactStatLabel(type) {
+        return type === "main" ? "主词条" : `副词条 ${ARTIFACT_SUB_TYPE_NAMES.indexOf(type) + 1}`;
+      }
+      function nameSelectMarkup(artifact, type, slot) {
+        const current = artifact[type].name;
+        const choices = type === "main" ? getMainNameChoices(slot, artifact) : getSubNameChoices(artifact, type);
+        const names = current && !choices.includes(current) ? [current, ...choices] : choices;
+        const label = artifactStatLabel(type);
+        const id = `art-select-${slot}-${type}-name`;
+        const options = [];
+        if (!current) {
+          options.push(`<option value="" disabled selected>${label}</option>`);
+        }
+        for (const name of names) {
+          options.push(`<option value="${escapeHtml(name)}"${name === current ? " selected" : ""}>${escapeHtml(name)}</option>`);
+        }
+        return `<span class="select-wrap"><select class="select${current ? "" : " is-placeholder"}" id="${id}" data-slot="${slot}" data-art-type="${type}" data-art-field="name" aria-label="${slot} ${label}名称">${options.join("")}</select></span>`;
+      }
+      function valueSelectMarkup(artifact, type, slot) {
+        const stat = artifact[type];
+        const label = artifactStatLabel(type);
+        const id = `art-select-${slot}-${type}-value`;
+        const ariaLabel = `${slot} ${label}数值`;
+        if (!stat.name) {
+          return `<span class="select-wrap"><select class="select" id="${id}" data-slot="${slot}" data-art-type="${type}" data-art-field="value" aria-label="${ariaLabel}" disabled><option value="" selected>—</option></select></span>`;
+        }
+        let values;
+        let indices = [];
+        let currentIndex;
+        let mainCounts = null;
+        if (type === "main") {
+          values = MAIN_STATS[stat.name];
+          mainCounts = getArtifactUpgradeCounts(artifact);
+          currentIndex = findMainIndex(stat.name, stat.value);
+        } else {
+          values = SUB_STATS[stat.name];
+          const usable = getUsableSubUpgradeCount(artifact, type);
+          values.forEach((value, index) => {
+            const range = getSubRange(stat.name, value);
+            if ((range ? range.min : 0) <= usable) {
+              indices.push(index);
+            }
+          });
+          currentIndex = findSubIndex(stat.name, stat.value);
+          if (currentIndex >= 0 && !indices.includes(currentIndex)) {
+            indices.push(currentIndex);
+          }
+          indices = [...new Set(indices)].sort((a, b) => a - b);
+        }
+        const options = [];
+        if (currentIndex < 0) {
+          options.push('<option value="" disabled selected>—</option>');
+        }
+        if (type === "main") {
+          for (let index = 0; index < values.length; index += 1) {
+            const allowed = index >= mainCounts.min && index <= mainCounts.max;
+            const selected = index === currentIndex ? " selected" : "";
+            const disabled = allowed || index === currentIndex ? "" : " disabled";
+            options.push(`<option value="${index}"${selected}${disabled}>${escapeHtml(formatArtifactValue(stat.name, values[index]))}</option>`);
+          }
+        } else {
+          for (const index of indices) {
+            options.push(`<option value="${index}"${index === currentIndex ? " selected" : ""}>${escapeHtml(formatArtifactValue(stat.name, values[index]))}</option>`);
+          }
+        }
+        return `<span class="select-wrap"><select class="select${currentIndex < 0 ? " is-placeholder" : ""}" id="${id}" data-slot="${slot}" data-art-type="${type}" data-art-field="value" aria-label="${ariaLabel}">${options.join("")}</select></span>`;
+      }
+      function slotToolMarkup(slot, blank) {
+        if (blank) {
+          return `<button class="btn btn-sm btn-primary" type="button" id="slot-equip-${slot}" data-action="equip-slot" data-slot="${slot}" aria-label="为${slot}装备圣遗物">装备</button>`;
+        }
+        return `<button class="btn btn-sm btn-danger" type="button" id="slot-unequip-${slot}" data-action="unequip-slot" data-slot="${slot}" aria-label="卸下${slot}的圣遗物">卸下</button>`;
+      }
+      function blankSlotMarkup(slot) {
+        return `<article class="card slot-card" data-slot="${slot}">
+  <header class="artifact-head"><h3 class="artifact-title">${slot}</h3><div class="slot-tools">${slotToolMarkup(slot, true)}</div></header>
+  <div class="artifact-body"><div class="slot-empty"><span>未装备圣遗物</span></div></div>
+</article>`;
+      }
+      function slotCardMarkup(slot) {
+        const artifact = state.artifactSet.artifacts[slot];
+        if (!artifact) {
+          return blankSlotMarkup(slot);
+        }
+        const subRows = ARTIFACT_SUB_TYPE_NAMES.map((type) => `<div class="stat-row">${nameSelectMarkup(artifact, type, slot)}${valueSelectMarkup(artifact, type, slot)}</div>`).join("");
+        return `<article class="card slot-card" data-slot="${slot}">
+  <header class="artifact-head"><h3 class="artifact-title">${slot}${levelBadgeMarkup(artifact)}</h3><div class="slot-tools">${slotToolMarkup(slot, false)}</div></header>
+  <div class="artifact-body">
+    <div class="artifact-stats">
+      <div class="stat-row main-stat-box">${nameSelectMarkup(artifact, "main", slot)}${valueSelectMarkup(artifact, "main", slot)}</div>
+      <div class="stat-rows-sub">${subRows}</div>
+    </div>
+  </div>
+</article>`;
+      }
+      function renderArtifactSlots(focusId = null) {
+        artifactEls.slots.innerHTML = SLOT_NAMES.map((slot) => slotCardMarkup(slot)).join("");
+        if (focusId) {
+          const target = document.getElementById(focusId);
+          if (target) {
+            target.focus({ preventScroll: true });
+          }
+        }
+      }
+      function handleArtifactSlotChange(event) {
+        const select = event.target.closest("select[data-art-field]");
+        if (!select) {
+          return;
+        }
+        const card = select.closest("[data-slot]");
+        if (!card) {
+          return;
+        }
+        const slot = card.dataset.slot;
+        const artifact = state.artifactSet.artifacts[slot];
+        const changed = updateArtifactField(slot, artifact, select.dataset.artType, select.dataset.artField, select.value);
+        if (changed) {
+          state.artifactSet.dirty = true;
+        }
+        renderArtifactSlots(select.id);
+        renderArtifactSummary();
+        syncSetToolbar();
+      }
+      function equipSlot(slot) {
+        if (!SLOT_NAMES.includes(slot) || state.artifactSet.artifacts[slot]) {
+          return;
+        }
+        state.artifactSet.artifacts[slot] = createEquippedArtifact(slot);
+        state.artifactSet.dirty = true;
+        renderArtifactSlots();
+        renderArtifactSummary();
+        syncSetToolbar();
+        const target = document.getElementById(`art-select-${slot}-main-name`);
+        if (target) {
+          target.focus({ preventScroll: true });
+        }
+      }
+      function unequipSlot(slot) {
+        if (!SLOT_NAMES.includes(slot) || !state.artifactSet.artifacts[slot]) {
+          return;
+        }
+        state.artifactSet.artifacts[slot] = null;
+        state.artifactSet.dirty = true;
+        renderArtifactSlots();
+        renderArtifactSummary();
+        syncSetToolbar();
+        const target = document.getElementById(`slot-equip-${slot}`);
+        if (target) {
+          target.focus({ preventScroll: true });
+        }
+        showToast(`已卸下${slot}的圣遗物。`);
+      }
+      function handleSetNameInput(value) {
+        state.artifactSet.name = value;
+        syncSetToolbar();
+      }
+      async function handleSetSelect(name) {
+        if (!state.store.artifactSets.has(name)) {
+          combos.set.setValue(state.artifactSet.name);
+          syncSetToolbar();
+          return;
+        }
+        if (state.artifactSet.dirty) {
+          const result = await openDialog({
+            title: "放弃未保存的修改？",
+            description: `当前套装${state.artifactSet.name.trim() ? `「${state.artifactSet.name.trim()}」` : "草稿"}有尚未保存的修改，切换后将丢失。`,
+            confirmLabel: "放弃并切换",
+            tone: "danger",
+          });
+          if (!result.confirmed) {
+            combos.set.setValue(state.artifactSet.name);
+            syncSetToolbar();
+            return;
+          }
+        }
+        loadArtifactSetIntoDraft(name);
+        combos.set.setValue(name);
+        syncSetToolbar();
+        renderArtifactSlots();
+        renderArtifactSummary();
+      }
+      async function startNewArtifactSet() {
+        if (state.artifactSet.dirty) {
+          const result = await openDialog({
+            title: "新建套装",
+            description: `当前套装${state.artifactSet.name.trim() ? `「${state.artifactSet.name.trim()}」` : "草稿"}有未保存的修改，新建后将丢失。`,
+            confirmLabel: "放弃并新建",
+            tone: "danger",
+          });
+          if (!result.confirmed) {
+            return;
+          }
+        }
+        state.artifactSet = { name: "", original: null, artifacts: createBlankArtifactSetDraft(), dirty: false };
+        combos.set.setValue("");
+        syncSetToolbar();
+        renderArtifactSlots();
+        renderArtifactSummary();
+        combos.set.focus();
+      }
+      async function saveArtifactSet() {
+        const name = getSetNameInput();
+        if (!name) {
+          showToast("请先输入圣遗物套装名称。", { tone: "danger" });
+          combos.set.focus();
+          return;
+        }
+        const original = state.artifactSet.original && state.store.artifactSets.has(state.artifactSet.original) ? state.artifactSet.original : null;
+        const renaming = Boolean(original && original !== name);
+        const overwriting = state.store.artifactSets.has(name) && name !== original;
+        if (overwriting) {
+          const result = await openDialog({
+            title: renaming ? "重命名并覆盖已保存的套装？" : "覆盖已保存的套装？",
+            description: renaming ? `已存在名为「${name}」的套装。将「${original}」重命名为「${name}」后，会用当前搭配覆盖原有记录。` : `已存在名为「${name}」的套装，保存后将用当前搭配覆盖原有记录。`,
+            confirmLabel: renaming ? "重命名并覆盖" : "覆盖保存",
+            tone: "danger",
+          });
+          if (!result.confirmed) {
+            return;
+          }
+        }
+        const refs = {};
+        for (const slot of SLOT_NAMES) {
+          const artifact = state.artifactSet.artifacts[slot];
+          refs[slot] = isSlotEquipped(artifact) ? cloneArtifact(artifact) : null;
+        }
+        replaceNamedRecord(state.store.artifactSets, original, name, refs);
+        state.artifactSet.name = name;
+        state.artifactSet.original = name;
+        state.artifactSet.dirty = false;
+        combos.set.setOptions([...state.store.artifactSets.keys()]);
+        combos.set.setValue(name);
+        syncSetToolbar();
+        renderArtifactSlots();
+        renderArtifactSummary();
+        let message = `已保存套装「${name}」。`;
+        if (renaming) {
+          message = `已将套装「${original}」重命名为「${name}」。`;
+        } else if (overwriting) {
+          message = `已更新套装「${name}」。`;
+        }
+        showToast(message, { tone: "success" });
+      }
+      async function deleteArtifactSet() {
+        const target = getSavedSetTarget();
+        if (!target) {
+          const typed = getSetNameInput();
+          showToast(typed ? `未找到已保存的套装「${typed}」。` : "请先输入要删除的圣遗物套装名称。", { tone: "danger" });
+          return;
+        }
+        const result = await openDialog({
+          title: "删除圣遗物套装",
+          description: `确定要删除已保存的套装「${target}」吗？`,
+          confirmLabel: "删除套装",
+          tone: "danger",
+        });
+        if (!result.confirmed) {
+          return;
+        }
+        state.store.artifactSets.delete(target);
+        state.artifactSet = { name: "", original: null, artifacts: createBlankArtifactSetDraft(), dirty: false };
+        combos.set.setOptions([...state.store.artifactSets.keys()]);
+        combos.set.setValue("");
+        syncSetToolbar();
+        renderArtifactSlots();
+        renderArtifactSummary();
+        showToast(`已删除套装「${target}」。`, { tone: "success" });
+      }
+      function storeCountsText(store) {
+        return `${store.characters.size} 个角色、${store.weapons.size} 把武器、${store.artifactSets.size} 套套装`;
+      }
+      function hasUnsavedWork() {
+        return hasRecordChanges("character") || hasRecordChanges("weapon") || hasSetChanges();
+      }
+      function resetDraftsFromStore() {
+        for (const kind of Object.keys(STAT_RECORD_DEFS)) {
+          const first = getRecordStore(kind).keys().next().value;
+          state[kind] = createRecordDraft(kind, first ?? "");
+        }
+        const firstSet = state.store.artifactSets.keys().next().value;
+        if (firstSet !== undefined) {
+          loadArtifactSetIntoDraft(firstSet);
+        } else {
+          state.artifactSet = { name: "", original: null, artifacts: createBlankArtifactSetDraft(), dirty: false };
+        }
+      }
+      function syncDraftPickers() {
+        for (const kind of Object.keys(STAT_RECORD_DEFS)) {
+          combos[kind].setOptions([...getRecordStore(kind).keys()]);
+          syncRecordPanel(kind);
+        }
+        combos.set.setOptions([...state.store.artifactSets.keys()]);
+        combos.set.setValue(state.artifactSet.name);
+      }
+      function applyImportedStore(store) {
+        state.store = store;
+        resetDraftsFromStore();
+        syncDraftPickers();
+        renderActiveTab();
+      }
+      async function importFile(file) {
+        if (!(file instanceof File)) {
+          return;
+        }
+        if (!/\.json$/i.test(file.name) && file.type !== "application/json") {
+          await alertDialog("无法导入文件", "请选择扩展名为 .json 的数据文件。");
+          return;
+        }
+        if (file.size > 10 * 1024 * 1024) {
+          await alertDialog("无法导入文件", "文件大小超过 10 MB，无法导入。");
+          return;
+        }
+        let text;
+        try {
+          text = await file.text();
+        } catch (error) {
+          await alertDialog("无法导入文件", "读取文件内容失败，请重试。");
+          return;
+        }
+        let imported;
+        try {
+          imported = parseImportedText(text);
+        } catch (error) {
+          await alertDialog("导入失败", error.message || "数据文件格式不正确。");
+          return;
+        }
+        if (!isStoreEmpty() || hasUnsavedWork()) {
+          const result = await openDialog({
+            title: "替换当前数据",
+            description: "导入会替换当前会话中全部已保存的数据，并丢弃所有未保存的编辑。是否继续？",
+            confirmLabel: "导入并替换",
+            tone: "danger",
+          });
+          if (!result.confirmed) {
+            return;
+          }
+        }
+        applyImportedStore(imported);
+        showToast(`导入成功：${storeCountsText(imported)}。`, { tone: "success" });
+      }
+      function openFilePicker() {
+        fileInput.click();
+      }
+      function exportJsonFile() {
+        const data = buildExportData(state.store);
+        const text = `${JSON.stringify(data, null, 2)}\n`;
+        const blob = new Blob([text], { type: "application/json;charset=utf-8" });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = "原神角色面板数据.json";
+        document.body.append(link);
+        link.click();
+        link.remove();
+        window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+        if (hasUnsavedWork()) {
+          showToast("已导出 JSON 文件；未保存的编辑不会包含在文件中。", { tone: "success" });
+        } else if (isStoreEmpty()) {
+          showToast("已导出 JSON 文件（当前没有已保存的数据）。", { tone: "success" });
+        } else {
+          showToast(`已导出 JSON 文件：${storeCountsText(state.store)}。`, { tone: "success" });
+        }
+      }
+      async function handleGlobalClick(event) {
+        const trigger = event.target.closest("[data-action]");
+        if (!trigger || trigger.disabled) {
+          return;
+        }
+        const action = trigger.dataset.action;
+        switch (action) {
+          case "import-json":
+            openFilePicker();
+            break;
+          case "export-json":
+            exportJsonFile();
+            break;
+          case "new-character":
+          case "new-weapon":
+            await startNewRecord(action.split("-")[1]);
+            break;
+          case "save-character":
+          case "save-weapon":
+            await saveRecord(action.split("-")[1]);
+            break;
+          case "delete-character":
+          case "delete-weapon":
+            await deleteRecord(action.split("-")[1]);
+            break;
+          case "new-set":
+            await startNewArtifactSet();
+            break;
+          case "save-set":
+            await saveArtifactSet();
+            break;
+          case "delete-set":
+            await deleteArtifactSet();
+            break;
+          case "equip-slot":
+            equipSlot(trigger.dataset.slot);
+            break;
+          case "unequip-slot":
+            unequipSlot(trigger.dataset.slot);
+            break;
+          case "go-tab":
+            activateTab(trigger.dataset.tab);
+            break;
+          default:
+            break;
+        }
+      }
+      function bindDragAndDrop() {
+        const overlay = document.getElementById("drop-overlay");
+        let dragDepth = 0;
+        const hasFiles = (event) => Boolean(event.dataTransfer && Array.from(event.dataTransfer.types || []).includes("Files"));
+        window.addEventListener("dragenter", (event) => {
+          if (!hasFiles(event)) {
+            return;
+          }
+          event.preventDefault();
+          dragDepth += 1;
+          overlay.hidden = false;
+        });
+        window.addEventListener("dragover", (event) => {
+          if (!hasFiles(event)) {
+            return;
+          }
+          event.preventDefault();
+          event.dataTransfer.dropEffect = "copy";
+        });
+        window.addEventListener("dragleave", (event) => {
+          if (!hasFiles(event)) {
+            return;
+          }
+          dragDepth = Math.max(0, dragDepth - 1);
+          if (dragDepth === 0 || event.relatedTarget === null) {
+            dragDepth = 0;
+            overlay.hidden = true;
+          }
+        });
+        window.addEventListener("drop", async (event) => {
+          if (!hasFiles(event)) {
+            return;
+          }
+          event.preventDefault();
+          dragDepth = 0;
+          overlay.hidden = true;
+          const files = Array.from(event.dataTransfer.files || []);
+          if (files.length === 0) {
+            return;
+          }
+          if (files.length > 1) {
+            await alertDialog("无法导入文件", "一次只能导入一个 JSON 文件。");
+            return;
+          }
+          await importFile(files[0]);
+        });
+      }
+      function initApp() {
+        buildNav();
+        buildPanelView();
+        buildRecordView("character");
+        buildRecordView("weapon");
+        buildArtifactsView();
+        document.addEventListener("click", handleGlobalClick);
+        fileInput.addEventListener("change", async () => {
+          const file = fileInput.files && fileInput.files[0];
+          fileInput.value = "";
+          if (file) {
+            await importFile(file);
+          }
+        });
+        bindDragAndDrop();
+        resetDraftsFromStore();
+        syncDraftPickers();
+        activateTab("panel", { scroll: false });
+      }
+      initApp();
+    </script>
+  </body>
+</html>
